@@ -65,4 +65,3 @@ The original pitch model contained seven tables. The final model adds subscripti
 
 Use branches and pull requests for application and diagram changes. Keep diagrams under docs/ and update this README when the schema changes. Use the same diagram tool or a shared editable diagram format across the team.
 
-For HW9, also commit the original mid-pitch ERD as the before version. Only the final ERD is included in this initial commit. Confirm the required GitHub Classroom repository and give teammates and the instructor access before using this repository as the course submission.
