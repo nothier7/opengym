@@ -20,7 +20,7 @@ export function GymMap({ gyms, selectedId, onSelect }) {
   const markers = useRef(new Map());
 
   useEffect(() => {
-    const instance = L.map(element.current).setView(cityCenter, 12);
+    const instance = L.map(element.current, { scrollWheelZoom: false }).setView(cityCenter, 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -65,7 +65,8 @@ export function GymMap({ gyms, selectedId, onSelect }) {
     }
     const marker = markers.current.get(selectedId);
     if (marker && !map.current.getBounds().contains(marker.getLatLng())) {
-      map.current.panTo(marker.getLatLng());
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.current.panTo(marker.getLatLng(), { animate: !reduceMotion });
     }
   }, [gyms, selectedId]);
 
