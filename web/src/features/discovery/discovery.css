@@ -1,0 +1,110 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f4f2e8;
+  color: #142d24;
+  font-family: "Trebuchet MS", sans-serif;
+  line-height: 1.5;
+}
+
+.discovery {
+  max-width: 1440px;
+  padding: 20px clamp(16px, 4vw, 56px) 48px;
+  margin: auto;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #a5af9e;
+}
+
+.wordmark { font-size: 1.3rem; font-weight: 800; }
+.wordmark span { color: #396b3e; }
+.demo-label { color: #445b4c; font-size: 0.9rem; }
+.intro { margin: 28px 0 24px; }
+
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.15; }
+
+h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  margin-bottom: 18px;
+}
+
+.intro label { display: block; margin-bottom: 6px; }
+.intro input {
+  display: block;
+  width: min(100%, 420px);
+  min-height: 44px;
+  background: #fffef9;
+  border: 1px solid #677d6b;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.85fr) minmax(300px, 1.8fr) minmax(235px, 1fr);
+  align-items: stretch;
+  border: 1px solid #a5af9e;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffef9;
+}
+
+.locations, .details { padding: 20px; }
+.locations h2, .details h2 { margin-bottom: 12px; }
+.gym-list, .equipment { list-style: none; margin: 0; padding: 0; }
+.gym-list li + li { margin-top: 8px; }
+
+.gym-list button {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  padding: 8px 10px;
+  border: 1px solid #c9d1c5;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.gym-list button[aria-pressed="true"] { border-color: #397143; background: #e1efdc; }
+.gym-list button span, .equipment span { display: block; color: #40564a; font-size: 0.9rem; }
+.gym-list button:hover { border-color: #397143; }
+:focus-visible { outline: 3px solid #127643; outline-offset: 2px; }
+
+.gym-map { min-height: 440px; background: #e4ecda; }
+.gym-marker {
+  background: #35754a;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #173b2c;
+}
+.gym-marker-selected { background: #df7d33; box-shadow: 0 0 0 2px #173b2c; }
+
+.details h3 { margin: 18px 0 8px; font-size: 1rem; }
+.details p, .muted { color: #40564a; }
+.equipment li { padding: 8px 0; border-bottom: 1px solid #dce2d7; }
+
+@media (max-width: 930px) {
+  .explorer { grid-template-columns: minmax(180px, 1fr) 2fr; }
+  .details { grid-column: 1 / -1; border-top: 1px solid #a5af9e; }
+  .gym-map { min-height: 320px; }
+}
+
+@media (max-width: 580px) {
+  .explorer { grid-template-columns: minmax(0, 1fr); }
+  .gym-map { min-height: 250px; }
+}

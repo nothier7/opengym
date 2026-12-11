@@ -1,0 +1,46 @@
+[
+  {
+    "gym_id": 1,
+    "name": "Harlem Demo Gym",
+    "address": "Central Harlem, Manhattan",
+    "latitude": 40.811,
+    "longitude": -73.948,
+    "accessibility_info": "Sample listing with a step-free entrance and paved paths.",
+    "equipment": [
+      {
+        "equipment_type_id": 1,
+        "name": "Pull-up bars",
+        "quantity": 3,
+        "condition_status": "Good"
+      },
+      {
+        "equipment_type_id": 2,
+        "name": "Parallel bars",
+        "quantity": 2,
+        "condition_status": "Good"
+      },
+      {
+        "equipment_type_id": 3,
+        "name": "Sit-up bench",
+        "quantity": 1,
+        "condition_status": "Needs maintenance"
+      }
+    ]
+  },
+  {
+    "gym_id": 2,
+    "name": "Astoria Demo Gym",
+    "address": "Astoria, Queens",
+    "latitude": 40.775,
+    "longitude": -73.925,
+    "accessibility_info": null,
+    "equipment": [
+      {
+        "equipment_type_id": 1,
+        "name": "Pull-up bars",
+        "quantity": 2,
+        "condition_status": "Good"
+      }
+    ]
+  }
+]
