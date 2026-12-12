@@ -1,0 +1,74 @@
+import React, { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+const cityCenter = [40.79, -73.95];
+
+function coordinatesFor(gym) {
+  if (gym.latitude == null || gym.longitude == null ||
+      gym.latitude === '' || gym.longitude === '') return null;
+  const latitude = Number(gym.latitude);
+  const longitude = Number(gym.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return [latitude, longitude];
+}
+
+export function GymMap({ gyms, selectedId, onSelect }) {
+  const element = useRef(null);
+  const map = useRef(null);
+  const markers = useRef(new Map());
+
+  useEffect(() => {
+    const instance = L.map(element.current, { scrollWheelZoom: false }).setView(cityCenter, 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(instance);
+    map.current = instance;
+    const observer = new ResizeObserver(() => instance.invalidateSize());
+    observer.observe(element.current);
+    return () => {
+      observer.disconnect();
+      instance.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const group = L.layerGroup().addTo(map.current);
+    const activeMarkers = new Map();
+
+    for (const gym of gyms) {
+      const coordinates = coordinatesFor(gym);
+      if (!coordinates) continue;
+      const icon = L.divIcon({ className: 'gym-marker', iconSize: [22, 22] });
+      const label = document.createElement('span');
+      label.textContent = gym.name;
+      const marker = L.marker(coordinates, { icon, title: gym.name, alt: gym.name })
+        .bindTooltip(label)
+        .on('click', () => onSelect(gym.gym_id))
+        .addTo(group);
+      marker.getElement()?.setAttribute('aria-label', gym.name);
+      activeMarkers.set(gym.gym_id, marker);
+    }
+
+    markers.current = activeMarkers;
+    return () => {
+      group.remove();
+    };
+  }, [gyms, onSelect]);
+
+  useEffect(() => {
+    for (const [id, marker] of markers.current) {
+      marker.getElement()?.classList.toggle('gym-marker-selected', id === selectedId);
+    }
+    const marker = markers.current.get(selectedId);
+    if (marker && !map.current.getBounds().contains(marker.getLatLng())) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.current.panTo(marker.getLatLng(), { animate: !reduceMotion });
+    }
+  }, [gyms, selectedId]);
+
+  return <div className="gym-map" ref={element} role="region" aria-label="Map of outdoor gyms" />;
+}

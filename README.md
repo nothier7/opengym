@@ -4,7 +4,7 @@ OpenGym is a CSC 336 Database Systems group project for discovering free outdoor
 
 ## Project status
 
-This repository starts with the final data model and project documentation. Application code, SQL migrations, and setup instructions will be added as implementation progresses.
+The gym discovery screen runs locally with demo data. The database migrations and remaining features are planned below.
 
 ## Final data model
 
@@ -67,16 +67,30 @@ Build one complete flow on the existing React, FastAPI, and PostgreSQL stack. A 
 
 ### Six owners
 
-Use the seat numbers as placeholders until the team adds names. Each feature owner builds their screen, API routes, and SQL queries. Owners 1 and 5 handle the shared setup so feature owners can work in separate folders.
+Add your name beside your seat when you claim it. Each feature owner builds their screen, API routes, and SQL queries. Owners 1 and 5 handle the shared setup so feature owners can work in separate folders.
 
 | Seat | Owns | Ready for the demo when |
 | --- | --- | --- |
 | (Deb). 1. Database and stored procedure | Own `db/`, migrations, demo seed data, the [Deb API contract](<db/Deb API contract.md>), and the [final ERD](docs/final-erd.png). Implement `resolve_maintenance_request` as a PostgreSQL stored procedure. Coordinate migration changes and explain how the junction table meets 2NF. | A fresh database loads the same demo records. The procedure updates the request status and resolution time and rejects requests outside the staff member's municipality. |
-| 2. Gym discovery | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
+| 2. Gym discovery (Thierno Diallo) | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
 | (Daniel) 3. Resident reviews and reports | Own `web/src/features/resident/` and `api/resident/`. Build review posting, the public reviews list, maintenance report submission, and the resident's own request history. | Resident A posts a review and Resident B sees it. Resident A submits a report for equipment at the gym and later sees its updated status. |
 | 4. Staff queue and resolution | Own `web/src/features/staff/` and `api/staff/`. Show requests for the signed-in staff member's municipality and call Seat 1's procedure to resolve a request. | Staff resolves a local request. A request for another municipality never appears in the queue, and the API blocks an attempt to resolve it directly. |
 | 5. Sign-in, app setup, and demo environment | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
 | 6. Reporting, revenue, and rehearsal | Own `web/src/features/reporting/`, `api/reporting/`, and `docs/demo/`. Build a staff report of request counts by gym and status, export it for Excel, and show a seeded subscription and sponsored ad. Own the speaking order, timing, and GitHub Classroom asset links. | The export matches the database after the live resolution. The team can explain both revenue streams and locate the slides, ERDs, SQL, and report in the course repo. |
+
+### Run the discovery screen
+
+Use Node.js 22.12 or newer, then run:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+The app uses sample listings from `web/src/features/discovery/gyms.json` by default. You can search, pick a gym from the list or map, and inspect its equipment and accessibility. The map tiles need internet access.
+
+To connect the live API, set `VITE_API_BASE_URL` to the FastAPI origin in `web/.env.local` and restart Vite. The API needs to allow requests from the Vite origin in its CORS configuration.
 
 ### Interfaces to agree on first
 
