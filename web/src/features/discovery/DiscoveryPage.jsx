@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getGym, listGyms, usesDemoData } from './gyms.js';
+import { getGym, listEquipmentTypes, listGyms, usesDemoData } from './gyms.js';
 import { listSponsoredAds } from './ads.js';
 import { GymMap } from './GymMap.jsx';
 import './discovery.css';
@@ -48,6 +48,39 @@ function GymDetails({ gymId, canReport }) {
   );
 }
 
+// The API returns kilometres; the UI shows miles for US visitors.
+const miles = (km) => `${(km * 0.621371).toFixed(1)} mi away`;
+
+// Filter value: '' (any), 'type:<id>' or 'category:<name>'.
+function parseFilter(value) {
+  if (value.startsWith('type:')) return { equipmentTypeId: Number(value.slice(5)) };
+  if (value.startsWith('category:')) return { category: value.slice(9) };
+  return {};
+}
+
+function EquipmentFilter({ types, value, onChange }) {
+  const categories = [...new Set(types.map((type) => type.category))];
+  const label = (category) => category.charAt(0).toUpperCase() + category.slice(1);
+  return (
+    <div className="filter-field">
+      <label htmlFor="equipment-filter">Equipment</label>
+      <select id="equipment-filter" value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Any equipment</option>
+        {categories.map((category) => (
+          <optgroup key={category} label={label(category)}>
+            <option value={'category:' + category}>Any {category} equipment</option>
+            {types.filter((type) => type.category === category).map((type) => (
+              <option key={type.equipment_type_id} value={'type:' + type.equipment_type_id}>
+                {type.name}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function DiscoveryPage({ header, initialId = null, canReport }) {
   const [gyms, setGyms] = useState(null);
   const [error, setError] = useState(false);
@@ -55,16 +88,62 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
   const [adError, setAdError] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(initialId);
+  const [types, setTypes] = useState([]);
+  const [equipment, setEquipment] = useState('');
+  const [near, setNear] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
 
   useEffect(() => {
     const request = new AbortController();
-    listGyms(request.signal).then((results) => {
+    listEquipmentTypes(request.signal).then((results) => {
+      if (!request.signal.aborted) setTypes(results);
+    }).catch(() => {});  // Without types the filter is simply hidden.
+    return () => request.abort();
+  }, []);
+
+  useEffect(() => {
+    const request = new AbortController();
+    setError(false);
+    listGyms({ ...parseFilter(equipment), near }, request.signal).then((results) => {
       if (!request.signal.aborted) setGyms(results);
     }).catch(() => {
       if (!request.signal.aborted) setError(true);
     });
     return () => request.abort();
-  }, []);
+  }, [equipment, near]);
+
+  function changeEquipment(value) {
+    setEquipment(value);
+    setSelectedId(null);
+  }
+
+  function toggleNearMe() {
+    setLocationError('');
+    if (near) {
+      setNear(null);
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError('This browser can’t share your location. Search by neighborhood instead.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        setSelectedId(null);  // Select the nearest gym.
+        setNear({ lat: coords.latitude, lng: coords.longitude });
+      },
+      (failure) => {
+        setLocating(false);
+        setLocationError(failure.code === failure.PERMISSION_DENIED
+          ? 'Location access is off. Allow it in your browser, or search by neighborhood.'
+          : 'Your location couldn’t be found. Try again, or search by neighborhood.');
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
 
   useEffect(() => {
     const request = new AbortController();
@@ -102,6 +181,14 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
               <input id="gym-search" name="gym-search" type="search" autoComplete="off"
                 placeholder={usesDemoData ? "Try Harlem…" : "Try Long Island City…"} value={query}
                 onChange={(event) => setQuery(event.target.value)} />
+              <div className="filters">
+                {types.length > 0 && <EquipmentFilter types={types} value={equipment} onChange={changeEquipment} />}
+                <button type="button" className="near-button" aria-pressed={Boolean(near)}
+                  onClick={toggleNearMe} disabled={locating}>
+                  {locating ? 'Finding you…' : near ? 'Nearest first · Clear' : 'Near me'}
+                </button>
+              </div>
+              {locationError && <p className="filter-note" role="alert">{locationError}</p>}
             </section>
             {adError && <p className="sponsored-error" role="status">Sponsored information is temporarily unavailable.</p>}
             {sponsoredAd && (
@@ -112,10 +199,17 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
               </aside>
             )}
             <section className="locations" aria-labelledby="locations-title">
-              <h2 id="locations-title">{gyms ? visibleGyms.length + (visibleGyms.length === 1 ? ' gym' : ' gyms') : 'Gyms'}</h2>
+              <h2 id="locations-title">
+                {gyms ? visibleGyms.length + (visibleGyms.length === 1 ? ' gym' : ' gyms') : 'Gyms'}
+                {gyms && near ? ' · nearest first' : ''}
+              </h2>
               {error && <p role="alert">Gyms couldn’t load. Refresh the page to try again.</p>}
               {!gyms && !error && <p role="status">Loading gyms…</p>}
-              {gyms && !visibleGyms.length && <p role="status">No gyms match your search.</p>}
+              {gyms && !visibleGyms.length && <p role="status">
+                {equipment && !query.trim()
+                  ? 'No gyms have that equipment in service right now.'
+                  : 'No gyms match your search.'}
+              </p>}
               <ul className="gym-list">
                 {visibleGyms.map((gym) => (
                   <li key={gym.gym_id}>
@@ -128,6 +222,7 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
                           ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 · ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
                           : 'No reviews yet'}
                       </span>
+                      {gym.distance_km != null && <span className="distance">{miles(gym.distance_km)}</span>}
                     </button>
                   </li>
                 ))}
@@ -139,7 +234,7 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
               </section>
             )}
           </div>
-          <GymMap gyms={visibleGyms} selectedId={activeId} onSelect={setSelectedId} />
+          <GymMap gyms={visibleGyms} selectedId={activeId} onSelect={setSelectedId} origin={near} />
         </div>
       </main>
     </>
