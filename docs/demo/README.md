@@ -1,6 +1,6 @@
 # Demo script
 
-Target: about 8 minutes. This is a proposed length, so check it against the course limit.
+Target: about 8 minutes.
 
 | # | Who | Time | What to show |
 | --- | --- | --- | --- |
