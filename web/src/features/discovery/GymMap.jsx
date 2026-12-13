@@ -19,6 +19,8 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
   const element = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
+  const selected = useRef(selectedId);
+  selected.current = selectedId;
 
   useEffect(() => {
     const instance = L.map(element.current, { scrollWheelZoom: false }).setView(cityCenter, 12);
@@ -27,7 +29,15 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance);
     map.current = instance;
-    const observer = new ResizeObserver(() => instance.invalidateSize());
+    // Phones hide the map until it's opened, so re-measure and bring the
+    // selected gym into view whenever its size changes.
+    const observer = new ResizeObserver(() => {
+      instance.invalidateSize();
+      const marker = markers.current.get(selected.current);
+      if (marker && instance.getSize().x > 0 && !instance.getBounds().contains(marker.getLatLng())) {
+        instance.panTo(marker.getLatLng(), { animate: false });
+      }
+    });
     observer.observe(element.current);
     return () => {
       observer.disconnect();

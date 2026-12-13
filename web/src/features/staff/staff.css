@@ -185,7 +185,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background: var(--paper);
   color: var(--ink, inherit);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .inventory-row input { width: 6em; }
 .inventory-row .request-error { flex-basis: 100%; margin-top: 0; }
@@ -204,6 +204,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .staff-intro, .staff-toolbar, .request-card, .add-equipment { padding-left: 16px; padding-right: 16px; }
   .staff-toolbar { flex-wrap: wrap; }
   .staff-panel { box-shadow: 4px 4px 0 var(--edge); }
+  /* Name on its own row, then quantity, condition and Save side by side. */
+  .inventory-row > div:first-child { flex-basis: 100%; }
+  .inventory-row button { min-height: 44px; }
 }
 
 @media (max-width: 420px) {
@@ -252,7 +255,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
   background: var(--paper);
   color: var(--ink, inherit);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .listing-form input,
 .listing-form textarea { font-weight: 400; }
@@ -273,12 +276,14 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .listing-summary { margin-left: 16px; margin-right: 16px; }
 }
 
-/* Controls sit inside mono uppercase labels; keep their values in body type. */
+/* Controls sit inside mono uppercase labels; keep their values in body type,
+   at 16px so iOS Safari doesn't zoom in when one is tapped. */
 .inventory-row :is(input, select),
 .resolution-condition select,
 .listing-form :is(input, textarea, select),
 .listing-choice select {
   font-family: var(--font-body);
+  font-size: 1rem;
   letter-spacing: 0;
   text-transform: none;
 }

@@ -78,7 +78,7 @@ function GymForm({ gym, center, onSaved }) {
       </label>
       <fieldset>
         <legend>Map location</legend>
-        <p className="request-meta">Click the map or drag the pin to where the equipment is. You can also type the coordinates.</p>
+        <p className="request-meta">Click or tap the map, or drag the pin, to where the equipment is. You can also type the coordinates.</p>
         <LocationPicker latitude={values.latitude} longitude={values.longitude} center={center}
           label="Choose the gym’s location"
           onPick={(latitude, longitude) => setValues((current) => ({

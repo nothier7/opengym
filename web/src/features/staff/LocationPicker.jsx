@@ -27,7 +27,10 @@ export function LocationPicker({ latitude, longitude, center, onPick, label }) {
 
   useEffect(() => {
     const start = point(latitude, longitude);
-    const instance = L.map(element.current, { scrollWheelZoom: false })
+    // On touch screens one finger scrolls the page instead of panning the map;
+    // pinch to zoom, tap to place the pin, or drag the pin itself.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const instance = L.map(element.current, { scrollWheelZoom: false, dragging: !touch })
       .setView(start ?? center ?? fallbackCenter, start ? 16 : 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
