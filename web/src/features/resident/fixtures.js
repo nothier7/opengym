@@ -83,10 +83,11 @@ export function getReviews(gymId) {
   return delay(rows);
 }
 
-export function postReview(gymId, { rating, comment }) {
+export function postReview(gymId, { rating, comment, photo_url = null }) {
   const row = {
     review_id: Math.max(...reviews.map((r) => r.review_id)) + 1,
     gym_id: Number(gymId), user_id: ME, rating, comment: comment.trim(),
+    photo_url: photo_url?.trim() || null,
     reviewer_name: "Maya B.", created_at: new Date().toISOString(),
   };
   reviews.push(row);

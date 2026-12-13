@@ -18,11 +18,20 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
+from api.photos import PhotoUrl
+
 from .deps import get_conn, require_resident
 
 router = APIRouter(prefix="/api", tags=["resident"])
 
 MAX_TEXT = 1000
+
+
+def _no_nul(value: str) -> str:
+    # PostgreSQL text cannot store NUL: refuse it as bad input, not a server error.
+    if "\x00" in value:
+        raise ValueError("Remove unsupported characters.")
+    return value
 
 
 # ---------- Schemas ----------
@@ -31,11 +40,12 @@ MAX_TEXT = 1000
 class ReviewIn(BaseModel):
     rating: int = Field(ge=1, le=5)
     comment: str = Field(default="", max_length=MAX_TEXT)
+    photo_url: PhotoUrl = None  # optional link to an image hosted elsewhere
 
     @field_validator("comment")
     @classmethod
     def strip_comment(cls, value: str) -> str:
-        return value.strip()
+        return _no_nul(value).strip()
 
 
 class ReviewOut(BaseModel):
@@ -43,6 +53,7 @@ class ReviewOut(BaseModel):
     user_id: int
     rating: int
     comment: str
+    photo_url: str | None
     created_at: datetime
     reviewer_name: str  # extra: "Maya B." for display
 
@@ -55,7 +66,7 @@ class MaintenanceRequestIn(BaseModel):
     @field_validator("description")
     @classmethod
     def description_not_blank(cls, value: str) -> str:
-        value = value.strip()
+        value = _no_nul(value).strip()
         if not value:
             raise ValueError("Describe the problem.")
         return value
@@ -76,7 +87,7 @@ class MaintenanceRequestOut(BaseModel):
 # ---------- SQL ----------
 
 REVIEW_COLUMNS = """
-    r.review_id, r.user_id, r.rating, r.comment, r.created_at,
+    r.review_id, r.user_id, r.rating, r.comment, r.photo_url, r.created_at,
     u.first_name || ' ' || left(u.last_name, 1) || '.' AS reviewer_name
 """
 
@@ -122,19 +133,23 @@ def create_review(
     conn: psycopg.Connection = Depends(get_conn),
 ):
     _ensure_gym_exists(conn, gym_id)
-    return conn.execute(
+    created = conn.execute(
         f"""
         WITH r AS (
-            INSERT INTO reviews (user_id, gym_id, rating, comment)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO reviews (user_id, gym_id, rating, comment, photo_url)
+            VALUES (%s, %s, %s, %s, %s)
             RETURNING *
         )
         SELECT {REVIEW_COLUMNS}
           FROM r
           JOIN users AS u ON u.user_id = r.user_id
         """,
-        (user["user_id"], gym_id, body.rating, body.comment),
+        (user["user_id"], gym_id, body.rating, body.comment, body.photo_url),
     ).fetchone()
+    # Commit before responding, as the staff routes do: a client that refetches
+    # right after the 201 must already see the new review.
+    conn.commit()
+    return created
 
 
 # ---------- Maintenance requests ----------
@@ -168,7 +183,7 @@ def create_maintenance_request(
             422,
             "That equipment is out of service at this gym.",
         ) from None
-    return conn.execute(
+    created = conn.execute(
         f"""SELECT {REQUEST_COLUMNS}
               FROM maintenance_requests m
               JOIN gyms g ON g.gym_id = m.gym_id
@@ -176,6 +191,8 @@ def create_maintenance_request(
              WHERE m.request_id = %s""",
         (result["new_request_id"],),
     ).fetchone()
+    conn.commit()
+    return created
 
 
 @router.get("/me/maintenance-requests", response_model=list[MaintenanceRequestOut])

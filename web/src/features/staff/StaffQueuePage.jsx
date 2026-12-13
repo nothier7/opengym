@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { listStaffRequests, resolveStaffRequest, usesDemoData } from './staffApi.js';
+import {
+  announceQueueChange, listStaffRequests, resolveStaffRequest, usesDemoData,
+} from './staffApi.js';
 import '../discovery/discovery.css';
 import './staff.css';
 
@@ -132,6 +134,13 @@ export function StaffQueuePage({ header }) {
   const counts = { open: 0, resolved: 0 };
   for (const row of requests ?? []) counts[row.status] += 1;
   const visible = (requests ?? []).filter((row) => row.status === view);
+
+  // Keep the header badge in step with this page, which refreshes more often:
+  // after a resolve, a stale 404/409 reload, or a new resident report.
+  const openCount = requests ? counts.open : null;
+  useEffect(() => {
+    if (openCount !== null) announceQueueChange();
+  }, [openCount]);
 
   return (
     <>

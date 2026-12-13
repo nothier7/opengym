@@ -5,11 +5,11 @@
 | Method and path | Who | Result |
 | --- | --- | --- |
 | `GET /api/gyms/{gym_id}/reviews` | anyone | The gym's reviews, newest first. |
-| `POST /api/gyms/{gym_id}/reviews` | resident | Body `{rating, comment}`. 201 with the created review. |
+| `POST /api/gyms/{gym_id}/reviews` | resident | Body `{rating, comment, photo_url}`; `comment` and `photo_url` are optional. 201 with the created review. |
 | `POST /api/maintenance-requests` | resident | Body `{gym_id, equipment_type_id, description}`. 201 with the created request, `status: "open"`. |
 | `GET /api/me/maintenance-requests` | resident | The signed-in resident's requests, newest first. |
 
-Rows use the README contract fields. Reviews add `reviewer_name` ("Maya B."); requests add `gym_name` and `equipment_name`, the same extras as the staff queue.
+Rows use the README contract fields. A review's `photo_url` is a link to an image hosted elsewhere: only an absolute https link to a named host, with no spaces, username or password, up to 2,048 characters, is accepted (see `api/photos.py`), and a blank link is stored as no photo. Reviews add `reviewer_name` ("Maya B."); requests add `gym_name` and `equipment_name`, the same extras as the staff queue.
 
 | Status | When |
 | --- | --- |

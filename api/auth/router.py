@@ -41,7 +41,7 @@ def login(body: Login, conn=Depends(get_conn)):
     return {"access_token": tokens.dumps(user["user_id"]), "token_type": "bearer"}
 
 
-EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+EMAIL = re.compile(r"[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+")
 MIN_PASSWORD, MAX_PASSWORD = 8, 128
 
 
@@ -60,6 +60,8 @@ class Registration(BaseModel):
     def name_present(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Enter your name.")
+        if "\x00" in value:
+            raise ValueError("Remove unsupported characters.")
         return value.strip()
 
     @field_validator("email")

@@ -26,3 +26,17 @@
 .og-login small { color: var(--muted); font-weight: 400; }
 .og-login-switch { margin-top: 20px; color: var(--muted); }
 .og-login-switch a, .notice a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+.nav-badge {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-bright);
+  color: #14232d;
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}

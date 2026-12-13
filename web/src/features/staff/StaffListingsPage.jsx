@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { listStaffGyms, registerGym, updateGym } from './staffApi.js';
 import { LocationPicker, point } from './LocationPicker.jsx';
 import { validationMessage } from '../../validationMessage.js';
+import { PhotoPreview } from '../../photos.jsx';
 import '../discovery/discovery.css';
 import './staff.css';
 
@@ -15,14 +16,6 @@ const LABELS = {
 function formValues(gym) {
   if (!gym) return Object.fromEntries(FIELDS.map((field) => [field, '']));
   return Object.fromEntries(FIELDS.map((field) => [field, gym[field] == null ? '' : String(gym[field])]));
-}
-
-function isPhotoLink(value) {
-  try {
-    return ['http:', 'https:'].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
 }
 
 function errorMessage(error) {
@@ -107,11 +100,9 @@ function GymForm({ gym, center, onSaved }) {
       <label htmlFor={`${id}-photo_url`}>Photo link
         <input {...field('photo_url')} type="url" maxLength={2048} placeholder="https://…"
           aria-describedby={`${id}-photo-hint`} />
-        <small id={`${id}-photo-hint`}>A link to an image that’s already online. Leave blank for no photo.</small>
+        <small id={`${id}-photo-hint`}>A direct link to an image file, starting with https://. Leave blank for no photo.</small>
       </label>
-      {isPhotoLink(values.photo_url) &&
-        <img key={values.photo_url} className="listing-photo" src={values.photo_url} alt="Photo preview"
-          referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
+      <PhotoPreview url={values.photo_url} className="listing-photo" messageClassName="request-meta" />
       {error && <p className="request-error" role="alert">{error}</p>}
       <div className="listing-actions">
         {gym && <button type="button" className="button-secondary" disabled={!dirty || pending}

@@ -209,3 +209,24 @@
   .og-res-intro, .og-res-section, .og-res-toolbar, .og-res-item { padding-left: 16px; padding-right: 16px; }
   .og-res-message { margin-left: 16px; margin-right: 16px; }
 }
+
+/* Review photos: links to images hosted elsewhere */
+.og-res-field input[type="url"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #8195a2;
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+.og-res-photo { display: inline-block; margin-top: 12px; border-radius: 8px; overflow: hidden; }
+.og-res-photo img,
+.og-res-photo-preview {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 280px;
+  border-radius: 8px;
+  object-fit: cover;
+}

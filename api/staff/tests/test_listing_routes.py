@@ -65,6 +65,9 @@ def test_register_refuses_a_municipality_in_the_request(client, db):
     {"longitude": -180.5},
     {"photo_url": "javascript:alert(1)"},
     {"photo_url": "/relative/photo.jpg"},
+    {"photo_url": "http://example.com/photo.jpg"},
+    {"photo_url": "https://user:pw@example.com/photo.jpg"},
+    {"name": "Gym\x00"},
 ])
 def test_register_rejects_invalid_listing(client, db, change):
     assert client.post(GYMS, json={**NEW_GYM, **change}).status_code == 422

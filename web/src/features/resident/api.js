@@ -68,10 +68,11 @@ export function getReviews(gymId) {
   return USE_FIXTURES ? fixtures.getReviews(gymId) : request(`/api/gyms/${gymId}/reviews`);
 }
 
-export function postReview(gymId, { rating, comment }) {
+export function postReview(gymId, { rating, comment, photo_url = null }) {
+  const body = { rating, comment, photo_url };
   return USE_FIXTURES
-    ? fixtures.postReview(gymId, { rating, comment })
-    : request(`/api/gyms/${gymId}/reviews`, { method: "POST", body: { rating, comment } });
+    ? fixtures.postReview(gymId, body)
+    : request(`/api/gyms/${gymId}/reviews`, { method: "POST", body });
 }
 
 export function postMaintenanceRequest({ gym_id, equipment_type_id, description }) {

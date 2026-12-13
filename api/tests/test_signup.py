@@ -64,6 +64,8 @@ def test_email_is_unique_ignoring_case(client):
     {"role": "staff"},
     {"municipality_id": 1},
     {"first_name": "  "},
+    {"last_name": "Diaz\x00"},
+    {"email": "rosa\x00@signup.test"},
     {"email": "not-an-email"},
     {"password": "short"},
     {"password": "x" * 129},
