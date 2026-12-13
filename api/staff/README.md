@@ -1,4 +1,4 @@
-# Staff queue, resolution and equipment (Seat 4)
+# Staff queue, resolution, equipment and gym listings (Seat 4)
 
 ## Routes
 
@@ -6,7 +6,9 @@
 | --- | --- |
 | `GET /api/staff/maintenance-requests` | Requests at gyms in the signed-in staff member's municipality, open first, newest first. Optional `?status=open` or `?status=resolved`. |
 | `POST /api/staff/maintenance-requests/{request_id}/resolve` | Calls `resolve_maintenance_request(request_id, municipality_id)` and returns the updated request. |
-| `GET /api/staff/gyms` | Gyms in your municipality, each with its equipment inventory. |
+| `GET /api/staff/gyms` | Gyms in your municipality with their listing fields and equipment inventory. |
+| `POST /api/staff/gyms` | Registers a gym in your municipality: `name`, `address`, `latitude`, `longitude`, optional `accessibility_info` and `photo_url` (an http or https link). 201 with the listing. |
+| `PATCH /api/staff/gyms/{gym_id}` | Edits any of those fields. Only fields sent change. `photo_url: null` removes the photo. |
 | `GET /api/staff/equipment-types` | Every equipment type, for the add form. |
 | `POST /api/staff/gyms/{gym_id}/equipment` | Adds an existing type to your gym: `equipment_type_id`, `quantity` (1-999), `condition_status` (`good`, `fair` or `poor`). 201 with the new row. |
 | `PATCH /api/staff/gyms/{gym_id}/equipment/{equipment_type_id}` | Changes `quantity` (0-999) and/or `condition_status` and stamps `updated_at`. Quantity 0 means out of service. |
@@ -18,9 +20,9 @@ Rows use Seat 3's request fields (`request_id`, `gym_id`, `equipment_type_id`, `
 | 403 | The signed-in user is not staff. |
 | 404 | The request does not exist **or belongs to another municipality**. Both cases look the same so staff cannot learn about other municipalities' requests. |
 | 409 | The request is in your municipality but already resolved, or the gym already lists that equipment type. |
-| 422 | Invalid quantity or condition, unknown equipment type, or an empty update. |
+| 422 | Invalid quantity or condition, unknown equipment type, an empty update, coordinates out of range, a blank name or address, a non-http(s) photo link, or a `municipality_id` in the request. |
 
-Equipment routes treat a gym in another municipality like a missing gym (404). There is no delete: set quantity to 0 instead, so past reports keep their equipment. Migration 004 then rejects new reports for it.
+Equipment and listing routes treat a gym in another municipality like a missing gym (404). Gyms cannot be deleted, so reviews and reports stay attached. There is no delete: set quantity to 0 instead, so past reports keep their equipment. Migration 004 then rejects new reports for it.
 
 The municipality always comes from the signed-in account, never from the request.
 

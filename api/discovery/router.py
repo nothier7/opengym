@@ -78,7 +78,7 @@ def gyms(
 @router.get("/gyms/{gym_id}")
 def gym_detail(gym_id: int, conn=Depends(get_conn)):
     gym = conn.execute(
-        f"SELECT {COLUMNS}, g.accessibility_info FROM gyms AS g WHERE g.gym_id = %s", (gym_id,)
+        f"SELECT {COLUMNS}, g.accessibility_info, g.photo_url FROM gyms AS g WHERE g.gym_id = %s", (gym_id,)
     ).fetchone()
     if gym is None:
         raise HTTPException(404, "Gym not found.")

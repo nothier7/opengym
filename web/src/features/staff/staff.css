@@ -174,3 +174,59 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .view-switch button, .button-secondary { padding: 6px 10px; }
   .staff-toolbar { gap: 8px; }
 }
+
+/* Gym listings */
+.listing-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.listing-choice select { max-width: min(360px, 60vw); }
+.listing-summary { margin: 14px 22px 0; }
+.listing-summary a { color: var(--accent); }
+.listing-form { display: grid; gap: 18px; padding: 18px 22px 22px; }
+.listing-form fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.listing-form label,
+.listing-form legend {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.listing-form small { font-weight: 400; }
+.listing-form input,
+.listing-form textarea,
+.listing-choice select {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #8195a2;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink, inherit);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.listing-form input,
+.listing-form textarea { font-weight: 400; }
+.listing-form textarea { resize: vertical; }
+.listing-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.location-picker {
+  height: clamp(240px, 40vh, 340px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  isolation: isolate;
+}
+.listing-photo { max-width: 100%; max-height: 220px; border-radius: 8px; object-fit: cover; }
+.listing-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.listing-form .request-error { margin-top: 0; }
+
+@media (max-width: 700px) {
+  .listing-form { padding-left: 16px; padding-right: 16px; }
+  .listing-summary { margin-left: 16px; margin-right: 16px; }
+}

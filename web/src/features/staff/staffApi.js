@@ -5,9 +5,10 @@ import { apiBase } from '../../apiBase.js';
 export const usesDemoData = !apiBase;
 
 export class StaffApiError extends Error {
-  constructor(status, message) {
-    super(message);
+  constructor(status, message, detail) {
+    super(typeof message === 'string' ? message : `Request failed (${status})`);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -18,7 +19,7 @@ async function request(path, { method = 'GET', signal, body } = {}) {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new StaffApiError(response.status, body.detail ?? `Request failed (${response.status})`);
+    throw new StaffApiError(response.status, body.detail ?? `Request failed (${response.status})`, body.detail);
   }
   return response.json();
 }
@@ -61,4 +62,14 @@ export function updateGymEquipment(gymId, equipmentTypeId, changes) {
   return request(`/api/staff/gyms/${gymId}/equipment/${equipmentTypeId}`, {
     method: 'PATCH', body: changes,
   });
+}
+
+// Gym listings: register a gym in your municipality, or edit one you manage.
+// GET /api/staff/gyms (listStaffGyms) returns the listing fields too.
+export function registerGym(listing) {
+  return request('/api/staff/gyms', { method: 'POST', body: listing });
+}
+
+export function updateGym(gymId, changes) {
+  return request(`/api/staff/gyms/${gymId}`, { method: 'PATCH', body: changes });
 }

@@ -21,3 +21,8 @@
   .intro, .locations, .details { padding: 14px 20px; }
   .intro h1 { font-size: 1.75rem; margin-bottom: 10px; }
 }
+.og-login h1 + .og-login-lede { margin: -4px 0 20px; color: var(--muted); }
+.og-login-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px 14px; }
+.og-login small { color: var(--muted); font-weight: 400; }
+.og-login-switch { margin-top: 20px; color: var(--muted); }
+.og-login-switch a, .notice a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
