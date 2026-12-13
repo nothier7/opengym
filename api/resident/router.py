@@ -152,18 +152,8 @@ def create_maintenance_request(
 ):
     _ensure_gym_exists(conn, body.gym_id)
     try:
-        row = conn.execute(
-            f"""
-            WITH m AS (
-                INSERT INTO maintenance_requests (user_id, gym_id, equipment_type_id, description)
-                VALUES (%s, %s, %s, %s)
-                RETURNING *
-            )
-            SELECT {REQUEST_COLUMNS}
-              FROM m
-              JOIN gyms AS g ON g.gym_id = m.gym_id
-              JOIN equipment_types AS e ON e.equipment_type_id = m.equipment_type_id
-            """,
+        result = conn.execute(
+            "CALL submit_maintenance_request(%s, %s, %s, %s, NULL)",
             (user["user_id"], body.gym_id, body.equipment_type_id, body.description),
         ).fetchone()
     except psycopg.errors.ForeignKeyViolation:
@@ -172,7 +162,14 @@ def create_maintenance_request(
             422,
             "That equipment isn't listed at this gym.",
         ) from None
-    return row
+    return conn.execute(
+        f"""SELECT {REQUEST_COLUMNS}
+              FROM maintenance_requests m
+              JOIN gyms g ON g.gym_id = m.gym_id
+              JOIN equipment_types e ON e.equipment_type_id = m.equipment_type_id
+             WHERE m.request_id = %s""",
+        (result["new_request_id"],),
+    ).fetchone()
 
 
 @router.get("/me/maintenance-requests", response_model=list[MaintenanceRequestOut])

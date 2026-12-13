@@ -1,15 +1,10 @@
 # Demo script
 
-Target: about 8 minutes.
+**Poetence (Seat 5)** opens and closes the presentation.
 
-| # | Who | Time | What to show |
-| --- | --- | --- | --- |
-| 1 | Seat 5 | 1:00 | Start the app, introduce the use case |
-| 2 | Seat 2 | 1:00 | Find a gym on the map, open its equipment |
-| 3 | Seat 3 | 1:45 | Resident A posts a review and reports a problem; Resident B sees the review |
-| 4 | Seat 4 | 1:15 | Staff sees the report in the queue and resolves it; resident sees the new status |
-| 5 | Seat 1 | 1:30 | The stored procedure and why `gym_equipment` is in 2NF |
-| 6 | Seat 6 | 1:30 | Report, CSV export, revenue streams, course repo |
+[Speaking script](presentation-script.md) · [Printable script](OpenGym-presentation-script.pdf) · [Journey diagram and revenue snapshot](OpenGym-demo-visuals.pdf)
+
+Follow the [seven-minute walkthrough](rehearsal.md) for setup, the speaking order and instructor checks.
 
 ## Seat 6 talking points
 
@@ -21,10 +16,10 @@ Target: about 8 minutes.
 
 ## Before presenting
 
-- [ ] Reload `db/seeds/demo_seed.sql`
+- [ ] Start a fresh database with `bash rehearse.sh`
 - [ ] Sign in with separate resident and staff browser sessions
 - [ ] Run the whole flow once and time it
-- [ ] Check the subscription is still in date (the seed ends it on 2026-12-31)
+- [ ] Check the subscription is still in date
 - [ ] Keep a local app and a sample export ready as backup
 
 ## GitHub Classroom assets
@@ -33,9 +28,9 @@ Fill in each link, then confirm teammate and instructor access.
 
 | Asset | Link |
 | --- | --- |
-| Live demo URL | TODO |
-| Slides | TODO |
-| Final ERD | `docs/final-erd.png` |
-| Mid-pitch ERD | TODO |
-| SQL migrations and procedure | `db/migrations/` |
-| Sample report | `docs/demo/sample-report.csv` |
+| Local rehearsal | [OpenGym](http://127.0.0.1:8036/) |
+| Final slides | Confirm with team |
+| Final ERD | [Final model](../final-erd.png) |
+| Mid-pitch ERD | Confirm with team |
+| SQL migrations and procedure | [SQL migrations](../../db/migrations/) |
+| Sample report | [Example with only the seed request resolved](sample-report.csv) · [After the walkthrough](maintenance.csv) |

@@ -1,6 +1,6 @@
 import fixtures from './requests.json';
 
-const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+import { apiBase } from '../../apiBase.js';
 export const usesDemoData = !apiBase;
 
 // Seat 5: call setAuthToken after sign-in so staff requests carry the bearer token.

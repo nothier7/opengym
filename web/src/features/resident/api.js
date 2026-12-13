@@ -13,7 +13,7 @@ import * as fixtures from "./fixtures.js";
 
 export { ApiError };
 
-const API_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "") ?? "";
+import { apiBase as API_URL } from '../../apiBase.js';
 export const usesDemoData = !API_URL;
 const USE_FIXTURES = usesDemoData;
 
@@ -24,7 +24,7 @@ export function setAuthToken(token) {
 
 export function authHeaders() {
   const headers = {};
-  const token = authToken ?? safeGet("opengym_token");
+  const token = authToken ?? (import.meta.env.DEV ? safeGet("opengym_token") : null);
   if (token) headers.Authorization = `Bearer ${token}`;
   const devUser = safeGet("opengym_dev_user_id");
   if (import.meta.env.DEV && devUser) headers["X-Dev-User-Id"] = devUser;

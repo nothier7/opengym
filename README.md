@@ -4,7 +4,36 @@ OpenGym is a CSC 336 Database Systems group project for discovering free outdoor
 
 ## Project status
 
-The gym discovery screen runs locally with demo data. The database migrations and remaining features are planned below.
+The rehearsal build connects React, FastAPI and PostgreSQL. It includes gym discovery, resident reviews and maintenance reports, the municipal queue, revenue reporting and CSV export.
+
+### Run the complete demo
+
+From the repository root on macOS, use Node.js 22.12+ and uv.
+
+```sh
+bash rehearse.sh
+```
+
+Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three tabs using the temporary password printed in the terminal. Use Hunter's Point for the demo. The launcher creates a new local PostgreSQL database, ignoring any configured database URL. Stop with Ctrl+C. Starting again resets the rehearsal.
+
+### Seven-minute presentation
+
+[Speaking script and instructor Q&A](docs/demo/presentation-script.md) · [Printable script](docs/demo/OpenGym-presentation-script.pdf) · [Demo visuals](docs/demo/OpenGym-demo-visuals.pdf) · [Setup and verification](docs/demo/rehearsal.md)
+
+| Time | Speaker | Part |
+| --- | --- | --- |
+| 0:00–0:35 | Poetence (Seat 5) | Introduce the team and OpenGym |
+| 0:35–1:00 | Thierno | Preview both user journeys |
+| 1:00–1:40 | Deb | Explain the final model and 2NF |
+| 1:40–2:30 | Thierno | Find Hunter’s Point and show equipment |
+| 2:30–3:55 | Daniel | Post a review and submit a maintenance report |
+| 3:55–5:00 | Tamim | Resolve the report and confirm Maya sees it |
+| 5:00–6:10 | Ayub | Show revenue and export maintenance counts |
+| 6:10–7:00 | Poetence | Cover teamwork, extra-credit candidates and the takeaway |
+
+[Sample maintenance CSV](docs/demo/maintenance.csv) · [Contract report](docs/demo/revenue.csv)
+
+Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles need a network connection.
 
 ## Final data model
 
@@ -45,15 +74,15 @@ The current model represents subscription and advertising agreements. It does no
 
 The original pitch model contained seven tables. The final model adds subscription_plans, municipal_subscriptions, partners, and ads. The original municipalities.plan field is replaced by subscription relationships. User names are split into first_name and last_name, location and timestamp fields are shown individually, and equipment condition is labeled condition_status. The single users.role field is retained.
 
-## Planned technology stack
+## Rehearsal technology stack
 
 - Frontend: React, Vite, Leaflet, and OpenStreetMap
 - Backend: Python and FastAPI
 - Database: PostgreSQL, accessed through psycopg with raw SQL
-- Reporting: Excel exports and Tableau
-- Packaging and deployment: Docker and Render
+- Reporting: in-app subscription and advertising values, Excel-compatible maintenance CSV
+- Local environment: uv and pgserver with a temporary PostgreSQL instance
 
-## Implementation decisions to enforce
+## Implementation decisions
 
 - Restrict municipal staff to managing gyms belonging to their municipality. A role field alone does not enforce access control.
 - Reference gym_equipment from maintenance_requests with a composite foreign key on (gym_id, equipment_type_id).
@@ -75,10 +104,10 @@ Add your name beside your seat when you claim it. Each feature owner builds thei
 | 2. Gym discovery (Thierno Diallo) | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
 | (Daniel) 3. Resident reviews and reports | Own `web/src/features/resident/` and `api/resident/`. Build review posting, the public reviews list, maintenance report submission, and the resident's own request history. | Resident A posts a review and Resident B sees it. Resident A submits a report for equipment at the gym and later sees its updated status. |
 | (Tamim) 4. Staff queue and resolution | Own `web/src/features/staff/` and `api/staff/`. Show requests for the signed-in staff member's municipality and call Seat 1's procedure to resolve a request. | Staff resolves a local request. A request for another municipality never appears in the queue, and the API blocks an attempt to resolve it directly. |
-| 5. Sign-in, app setup, and demo environment | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
+| 5. Sign-in, app setup, and demo environment (Poetence) | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
 | 6. Reporting, revenue, and rehearsal (Ayub) | Own `web/src/features/reporting/`, `api/reporting/`, and `docs/demo/`. Build a staff report of request counts by gym and status, export it for Excel, and show a seeded subscription and sponsored ad. Own the speaking order, timing, and GitHub Classroom asset links. | The export matches the database after the live resolution. The team can explain both revenue streams and locate the slides, ERDs, SQL, and report in the course repo. |
 
-### Run the discovery screen
+### Run discovery alone with fixtures
 
 Use Node.js 22.12 or newer, then run:
 
@@ -92,9 +121,9 @@ The app uses sample listings from `web/src/features/discovery/gyms.json` by defa
 
 To connect the live API, set `VITE_API_BASE_URL` to the FastAPI origin in `web/.env.local` and restart Vite. The API needs to allow requests from the Vite origin in its CORS configuration.
 
-### Interfaces to agree on first
+### API contracts
 
-Use integer IDs and the field names below in both fixtures and live JSON. Agree on these contracts in the first team check-in. Seat 5 registers the feature routers and the React routes. Each feature owner keeps their sample responses in their own folder and switches to the live API once it is ready.
+The integrated entry points are `api/main.py` and `web/src/main.jsx`. The launcher builds the UI with `VITE_API_BASE_URL=same-origin`. The standalone feature previews remain available for development.
 
 | Owner | Route or call | Minimum contract |
 | --- | --- | --- |
@@ -103,17 +132,13 @@ Use integer IDs and the field names below in both fixtures and live JSON. Agree 
 | 3 | `GET/POST /api/gyms/{gym_id}/reviews` | POST accepts `rating` and `comment` and returns the created row. GET returns an array of rows with `review_id`, `user_id`, `rating`, `comment`, and `created_at`. |
 | 3 | `POST /api/maintenance-requests`, `GET /api/me/maintenance-requests` | POST accepts `gym_id`, `equipment_type_id`, and `description`. It returns the created request. GET returns the resident's requests. A request has `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, and nullable `resolved_at`. |
 | 4 and 1 | `GET /api/staff/maintenance-requests`, `POST /api/staff/maintenance-requests/{request_id}/resolve` | GET returns an array using Seat 3's request fields. Resolve calls `CALL resolve_maintenance_request(request_id, municipality_id)` with the signed-in staff member's municipality and returns the updated request. Use `open` and `resolved` for demo request statuses. |
-| 6 | `GET /api/staff/reports/maintenance`, `GET /api/staff/reports/maintenance.csv`, `GET /api/staff/revenue`, `GET /api/ads/active` | Report rows contain `gym_id`, `gym_name`, `status`, and `request_count`. CSV uses the same rows as JSON. Staff revenue returns the municipality's plan, billing cycle, and price. Public ads return the partner name and image URL for active campaigns. |
+| 6 | `GET /api/staff/reports/maintenance`, `GET /api/staff/reports/maintenance.csv`, `GET /api/staff/revenue`, `GET /api/staff/advertising`, `GET /api/ads/active` | Report rows contain `gym_id`, `gym_name`, `status`, and `request_count`. CSV uses the same rows as JSON. Staff revenue returns the municipality's plan, billing cycle, and price. Staff advertising returns platform-wide fees. Public ads return the partner name and image URL for active campaigns. |
 
-Seat 1 seeds two municipalities with gyms, valid equipment for each gym, two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. Use gym IDs `1` and `2` for the two municipalities. The team shares dummy credentials privately. Every developer runs their own local database. Seat 5 keeps one resettable demo database for rehearsal.
-
-UI work can start with local JSON fixtures. API work can start with the agreed seed rows and an injected test user until real sign-in lands. Seat 4 can build the queue against an `open` and a `resolved` sample response while Seat 1 writes the procedure. Seat 6 can build aggregate queries against seeded requests while the resident and staff screens are underway. Test identities and mock writes stay in local development. The live demo uses the real API and database.
+Seat 1 seeds two municipalities with gyms, valid equipment for each gym, two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. Use gym IDs `1` and `2` for the two municipalities. The team shares dummy credentials privately. Every developer runs their own local database. Poetence keeps one resettable demo database for rehearsal.
 
 ### Merge and rehearse
 
-1. **First check-in.** Pick seats, agree on the routes and data shapes above, and list any changes to the ERD before writing SQL. Seat 1 opens the schema and seed PR. Seat 5 opens the app setup PR. Everyone else branches from `main` and starts in their feature folders.
-2. **When features are ready.** Merge the shared setup and schema, then wire and review each feature through its own PR. Ask Seat 1 to review schema changes and Seat 5 to review shared route or auth changes. Keep one reviewer per feature PR so one person does not have to review all six.
-3. **Before the presentation.** Reset the demo data and run the whole flow with separate resident and staff browser sessions. Check that the second resident sees the new review, the procedure changes the request, and the report reflects it. Rehearse the handoffs in this order. Seat 5 starts the app and introduces the use case. Seats 2 and 3 show discovery and the resident interaction. Seat 4 resolves the report. Seat 1 explains the procedure and 2NF design. Seat 6 shows the report, revenue, and course repo assets. Keep a local app and a sample export ready.
+The integrated demo runs from `main`. Use the [timed walkthrough](docs/demo/rehearsal.md) to practice the handoffs and verify the database. Keep standalone preview apps and development logins out of the live demo.
 
 Put the live demo URL, slides, final and mid-pitch ERDs, SQL migrations and procedure, and a sample report in the required GitHub Classroom repo or link them from its README. Confirm teammate and instructor access before the demo.
 

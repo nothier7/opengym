@@ -10,7 +10,7 @@ const RATING_WORDS = { 1: "Poor", 2: "Fair", 3: "Good", 4: "Very good", 5: "Exce
 // Route suggestion: /gyms/:gymId/reviews  →  <GymReviews gymId={Number(gymId)} />
 export default function GymReviews({ gymId, canPost = true }) {
   const gym = useLoad(() => getGym(gymId), [gymId]);
-  const reviews = useLoad(() => getReviews(gymId), [gymId]);
+  const reviews = useLoad(() => getReviews(gymId), [gymId], true);
 
   const count = reviews.data?.length ?? 0;
   const average = count ? reviews.data.reduce((sum, r) => sum + r.rating, 0) / count : null;
@@ -40,7 +40,7 @@ export default function GymReviews({ gymId, canPost = true }) {
       {canPost && (
         <ReviewForm
           gymId={gymId}
-          onCreated={(row) => reviews.setData((rows) => [row, ...(rows ?? [])])}
+          onCreated={() => reviews.reload()}
         />
       )}
 

@@ -76,7 +76,7 @@ function RequestCard({ request, onResolved, onStale }) {
   );
 }
 
-export function StaffQueuePage() {
+export function StaffQueuePage({ header }) {
   const [requests, setRequests] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState('open');
@@ -94,7 +94,18 @@ export function StaffQueuePage() {
     return () => controller.abort();
   }, [reloadKey]);
 
+  useEffect(() => {
+    const refresh = () => setReloadKey((key) => key + 1);
+    const timer = setInterval(refresh, 3000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
   function handleResolved(updated) {
+    setReloadKey((key) => key + 1);
     setRequests((rows) => rows.map((row) => (row.request_id === updated.request_id ? updated : row)));
     setNotice(`Request #${updated.request_id} marked resolved. It’s now under Resolved.`);
   }
@@ -111,10 +122,10 @@ export function StaffQueuePage() {
   return (
     <>
       <a className="skip-link" href="#staff-queue">Skip to maintenance queue</a>
-      <header className="site-header">
+      {header ?? <header className="site-header">
         <span className="wordmark" translate="no">Open<span>Gym</span> <small>Staff</small></span>
         {usesDemoData && <span className="demo-label">Demo requests</span>}
-      </header>
+      </header>}
       <main className="staff" id="staff-queue" tabIndex={-1}>
         <section className="staff-panel" aria-labelledby="staff-title">
           <div className="staff-intro">

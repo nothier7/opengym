@@ -5,9 +5,10 @@
 | `GET /api/staff/reports/maintenance` | staff | `gym_id, gym_name, status, request_count` |
 | `GET /api/staff/reports/maintenance.csv` | staff | the same rows as CSV |
 | `GET /api/staff/revenue` | staff | `plan_name, billing_cycle, price, start_date, end_date` |
+| `GET /api/staff/advertising` | staff | `partner_name, monthly_fee` for active platform campaigns in the integrated app |
 | `GET /api/ads/active` | public | `partner_name, image_url` |
 
-Staff routes only return the signed-in staff member's municipality.
+Maintenance and plan queries are scoped to the signed-in staff member's municipality. Ads are platform-wide.
 
 ## Run
 

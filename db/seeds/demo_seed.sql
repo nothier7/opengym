@@ -1,5 +1,5 @@
 -- Fictional demo records. IDs 1 and 2 identify the two municipalities' gyms.
--- Password hashes are placeholders until Seat 5 chooses the login hash format.
+-- The rehearsal launcher replaces these placeholders with Argon2 hashes.
 
 INSERT INTO municipalities (municipality_id, name, city, state, contact_email)
 VALUES
@@ -106,7 +106,7 @@ ON CONFLICT (request_id) DO UPDATE SET
 
 INSERT INTO municipal_subscriptions
     (subscription_id, municipality_id, plan_id, billing_cycle, start_date, end_date, status)
-VALUES (1, 1, 1, 'annual', DATE '2026-01-01', DATE '2026-12-31', 'active')
+VALUES (1, 1, 1, 'annual', date_trunc('year', CURRENT_DATE)::date, (date_trunc('year', CURRENT_DATE) + interval '1 year - 1 day')::date, 'active')
 ON CONFLICT (subscription_id) DO UPDATE SET
     municipality_id = EXCLUDED.municipality_id,
     plan_id = EXCLUDED.plan_id,
@@ -125,7 +125,7 @@ ON CONFLICT (partner_id) DO UPDATE SET
 
 INSERT INTO ads (ad_id, partner_id, image_url, monthly_fee, start_date, end_date, status)
 VALUES (1, 1, 'https://placehold.co/1200x400/png?text=Hudson+Cycle+%26+Repair',
-        125.00, DATE '2026-01-01', DATE '2027-12-31', 'active')
+        125.00, CURRENT_DATE - 30, CURRENT_DATE + 335, 'active')
 ON CONFLICT (ad_id) DO UPDATE SET
     partner_id = EXCLUDED.partner_id,
     image_url = EXCLUDED.image_url,

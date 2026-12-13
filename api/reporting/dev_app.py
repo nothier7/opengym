@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import router
+from .campaigns import router as campaigns
 
 load_dotenv()
 # Dev only: act as the seeded staff account unless told otherwise.
@@ -26,3 +27,4 @@ app.add_middleware(
     allow_headers=["Authorization"],
 )
 app.include_router(router)
+app.include_router(campaigns)

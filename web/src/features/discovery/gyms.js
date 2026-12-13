@@ -1,6 +1,6 @@
 import fixtures from './gyms.json';
 
-const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+import { apiBase } from '../../apiBase.js';
 export const usesDemoData = !apiBase;
 
 async function readJson(path, signal) {
