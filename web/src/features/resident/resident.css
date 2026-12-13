@@ -1,0 +1,211 @@
+/* Resident screens (Seat 3). Builds on the shared colors, font and header in
+   ../discovery/discovery.css, the same way the staff screen does.
+   Classes are prefixed og-res- so they never clash with other seats. */
+
+.og-res-page {
+  max-width: 880px;
+  margin: auto;
+  padding: clamp(12px, 2.5vw, 32px);
+}
+
+/* ---------- Panel ---------- */
+
+.og-res-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 26px #14232d0c;
+  overflow: hidden;
+}
+.og-res-panel + .og-res-panel { margin-top: 16px; }
+
+.og-res-intro { padding: 20px 22px; background: #f8fafb; }
+.og-res-intro h1 { margin-bottom: 6px; }
+.og-res-intro .og-res-eyebrow {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.og-res-section { padding: 18px 22px; border-top: 1px solid var(--line); }
+.og-res-section > h2 { margin-bottom: 12px; font-size: 1.05rem; }
+
+.og-res-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.og-res-muted { color: var(--muted); }
+.og-res-small { font-size: 0.82rem; }
+
+/* ---------- Messages ---------- */
+
+.og-res-message { margin: 14px 22px 0; padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+.og-res-message a { color: inherit; }
+.og-res-notice { background: #eaf3f8; color: #0f4c6b; }
+.og-res-success { background: #e3f1e8; color: #1d6a3a; }
+.og-res-error { background: #fbe9e6; color: #a3200f; }
+.og-res-status { padding: 18px 22px; color: var(--muted); }
+.og-res-form .og-res-message { margin: 0; }
+
+/* ---------- Buttons and switches ---------- */
+
+.og-res-button,
+.og-res-button-secondary,
+.og-res-switch button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.og-res-button { border: 1px solid var(--accent); background: var(--accent); color: white; }
+.og-res-button:hover { background: #8f300f; }
+.og-res-button-secondary { border: 1px solid #8195a2; background: var(--paper); color: inherit; }
+.og-res-button-secondary:hover { background: var(--canvas); }
+.og-res-panel button:disabled { opacity: 0.6; cursor: progress; }
+
+.og-res-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.og-res-switch button { border: 1px solid var(--line); background: var(--paper); color: inherit; }
+.og-res-switch button:hover { background: var(--canvas); }
+.og-res-switch button[aria-pressed="true"] { border-color: var(--accent); background: var(--selected); }
+
+.og-res-count {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--canvas);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ---------- Forms ---------- */
+
+.og-res-form { display: grid; gap: 16px; }
+.og-res-field { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.og-res-field > legend, .og-res-field > .og-res-label {
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.og-res-field textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid #8195a2;
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.og-res-field textarea::placeholder { color: var(--muted); }
+.og-res-hint { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.82rem; }
+.og-res-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* Star picker */
+.og-res-stars-input { display: flex; align-items: center; gap: 2px; }
+.og-res-star {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9d2d8;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.og-res-star:hover { background: var(--canvas); }
+.og-res-star.on { color: var(--accent-bright); }
+.og-res-rating-word { margin-left: 10px; color: var(--muted); font-weight: 650; }
+
+/* Equipment choices */
+.og-res-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.og-res-option {
+  position: relative;
+  display: block;
+  padding: 10px 12px 10px 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.og-res-option:hover { background: var(--canvas); }
+.og-res-option input { position: absolute; top: 13px; left: 12px; accent-color: var(--accent); }
+.og-res-option:has(input:checked) { border-color: var(--accent); background: var(--selected); }
+.og-res-option:has(input:focus-visible) { outline: 3px solid #12638b; outline-offset: 2px; }
+.og-res-option strong { display: block; }
+.og-res-option span { color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- Reviews ---------- */
+
+.og-res-summary { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.og-res-average {
+  font-size: 2.4rem;
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.og-res-stars { color: var(--accent-bright); letter-spacing: 1px; white-space: nowrap; }
+.og-res-stars-off { color: #c9d2d8; }
+
+.og-res-list { list-style: none; margin: 0; padding: 0; }
+.og-res-item { padding: 18px 22px; border-top: 1px solid var(--line); }
+.og-res-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.og-res-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.og-res-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--header);
+  color: white;
+  font-weight: 700;
+}
+.og-res-person strong { display: block; }
+.og-res-body { margin-top: 10px; white-space: pre-wrap; }
+
+/* ---------- Reports ---------- */
+
+.og-res-item-head h3 { font-size: 1.05rem; }
+.og-res-item-head p { font-size: 0.88rem; }
+.og-res-item-head a { color: var(--muted); }
+.og-res-meta { margin-top: 6px; color: var(--muted); font-size: 0.82rem; }
+
+.og-res-badge {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.og-res-badge.open { background: var(--selected); color: var(--accent); }
+.og-res-badge.resolved { background: #e3f1e8; color: #1d6a3a; }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 700px) {
+  .og-res-intro, .og-res-section, .og-res-toolbar, .og-res-item { padding-left: 16px; padding-right: 16px; }
+  .og-res-message { margin-left: 16px; margin-right: 16px; }
+}

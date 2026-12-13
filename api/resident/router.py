@@ -1,0 +1,193 @@
+"""Seat 3: resident reviews and maintenance reports.
+
+Routes (field names follow the README contract; extra display fields are marked):
+
+    GET  /api/gyms/{gym_id}/reviews        public
+    POST /api/gyms/{gym_id}/reviews        signed-in resident
+    POST /api/maintenance-requests         signed-in resident
+    GET  /api/me/maintenance-requests      signed-in resident
+
+The user ID always comes from the signed-in account, never from the request body.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, field_validator
+
+from .deps import get_conn, require_resident
+
+router = APIRouter(prefix="/api", tags=["resident"])
+
+MAX_TEXT = 1000
+
+
+# ---------- Schemas ----------
+
+
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=MAX_TEXT)
+
+    @field_validator("comment")
+    @classmethod
+    def strip_comment(cls, value: str) -> str:
+        return value.strip()
+
+
+class ReviewOut(BaseModel):
+    review_id: int
+    user_id: int
+    rating: int
+    comment: str
+    created_at: datetime
+    reviewer_name: str  # extra: "Maya B." for display
+
+
+class MaintenanceRequestIn(BaseModel):
+    gym_id: int
+    equipment_type_id: int
+    description: str = Field(min_length=1, max_length=MAX_TEXT)
+
+    @field_validator("description")
+    @classmethod
+    def description_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Describe the problem.")
+        return value
+
+
+class MaintenanceRequestOut(BaseModel):
+    request_id: int
+    gym_id: int
+    equipment_type_id: int
+    description: str
+    status: str
+    created_at: datetime
+    resolved_at: datetime | None
+    gym_name: str  # extra
+    equipment_name: str  # extra
+
+
+# ---------- SQL ----------
+
+REVIEW_COLUMNS = """
+    r.review_id, r.user_id, r.rating, r.comment, r.created_at,
+    u.first_name || ' ' || left(u.last_name, 1) || '.' AS reviewer_name
+"""
+
+REQUEST_COLUMNS = """
+    m.request_id, m.gym_id, m.equipment_type_id, m.description, m.status,
+    m.created_at, m.resolved_at,
+    g.name AS gym_name, e.name AS equipment_name
+"""
+
+
+def _ensure_gym_exists(conn: psycopg.Connection, gym_id: int) -> None:
+    if conn.execute("SELECT 1 FROM gyms WHERE gym_id = %s", (gym_id,)).fetchone() is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Gym {gym_id} was not found.")
+
+
+# ---------- Reviews ----------
+
+
+@router.get("/gyms/{gym_id}/reviews", response_model=list[ReviewOut])
+def list_reviews(gym_id: int, conn: psycopg.Connection = Depends(get_conn)):
+    _ensure_gym_exists(conn, gym_id)
+    return conn.execute(
+        f"""
+        SELECT {REVIEW_COLUMNS}
+          FROM reviews AS r
+          JOIN users AS u ON u.user_id = r.user_id
+         WHERE r.gym_id = %s
+         ORDER BY r.created_at DESC, r.review_id DESC
+        """,
+        (gym_id,),
+    ).fetchall()
+
+
+@router.post(
+    "/gyms/{gym_id}/reviews",
+    response_model=ReviewOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_review(
+    gym_id: int,
+    body: ReviewIn,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    _ensure_gym_exists(conn, gym_id)
+    return conn.execute(
+        f"""
+        WITH r AS (
+            INSERT INTO reviews (user_id, gym_id, rating, comment)
+            VALUES (%s, %s, %s, %s)
+            RETURNING *
+        )
+        SELECT {REVIEW_COLUMNS}
+          FROM r
+          JOIN users AS u ON u.user_id = r.user_id
+        """,
+        (user["user_id"], gym_id, body.rating, body.comment),
+    ).fetchone()
+
+
+# ---------- Maintenance requests ----------
+
+
+@router.post(
+    "/maintenance-requests",
+    response_model=MaintenanceRequestOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_maintenance_request(
+    body: MaintenanceRequestIn,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    _ensure_gym_exists(conn, body.gym_id)
+    try:
+        row = conn.execute(
+            f"""
+            WITH m AS (
+                INSERT INTO maintenance_requests (user_id, gym_id, equipment_type_id, description)
+                VALUES (%s, %s, %s, %s)
+                RETURNING *
+            )
+            SELECT {REQUEST_COLUMNS}
+              FROM m
+              JOIN gyms AS g ON g.gym_id = m.gym_id
+              JOIN equipment_types AS e ON e.equipment_type_id = m.equipment_type_id
+            """,
+            (user["user_id"], body.gym_id, body.equipment_type_id, body.description),
+        ).fetchone()
+    except psycopg.errors.ForeignKeyViolation:
+        # The composite FK to gym_equipment rejects equipment this gym doesn't have.
+        raise HTTPException(
+            422,
+            "That equipment isn't listed at this gym.",
+        ) from None
+    return row
+
+
+@router.get("/me/maintenance-requests", response_model=list[MaintenanceRequestOut])
+def list_my_maintenance_requests(
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    return conn.execute(
+        f"""
+        SELECT {REQUEST_COLUMNS}
+          FROM maintenance_requests AS m
+          JOIN gyms AS g ON g.gym_id = m.gym_id
+          JOIN equipment_types AS e ON e.equipment_type_id = m.equipment_type_id
+         WHERE m.user_id = %s
+         ORDER BY m.created_at DESC, m.request_id DESC
+        """,
+        (user["user_id"],),
+    ).fetchall()
