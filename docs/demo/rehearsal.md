@@ -1,5 +1,7 @@
 # OpenGym rehearsal
 
+[Read the word-for-word presentation script and instructor Q&A](presentation-script.md)
+
 Use one laptop and three tabs for the live demo. Each computer running the launcher gets a separate database.
 
 ## Before the clock starts
