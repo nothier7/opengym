@@ -1,12 +1,14 @@
 import os
+import re
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from api.staff.db import get_conn
 
@@ -36,6 +38,59 @@ def login(body: Login, conn=Depends(get_conn)):
         valid = False
     if not valid or not user:
         raise HTTPException(401, "Incorrect email or password.")
+    return {"access_token": tokens.dumps(user["user_id"]), "token_type": "bearer"}
+
+
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+MIN_PASSWORD, MAX_PASSWORD = 8, 128
+
+
+class Registration(BaseModel):
+    """Self-service sign-up. Every new account is a resident: the role and
+    municipality are never read from the request, and unknown fields are refused."""
+
+    model_config = ConfigDict(extra="forbid")
+    first_name: str = Field(max_length=60)
+    last_name: str = Field(max_length=60)
+    email: str = Field(max_length=254)
+    password: SecretStr
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def name_present(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Enter your name.")
+        return value.strip()
+
+    @field_validator("email")
+    @classmethod
+    def email_shape(cls, value: str) -> str:
+        if not EMAIL.fullmatch(value.strip()):
+            raise ValueError("Enter a valid email address.")
+        return value.strip()
+
+    @field_validator("password")
+    @classmethod
+    def password_length(cls, value: SecretStr) -> SecretStr:
+        if not MIN_PASSWORD <= len(value.get_secret_value()) <= MAX_PASSWORD:
+            raise ValueError(f"Use {MIN_PASSWORD} to {MAX_PASSWORD} characters.")
+        return value
+
+
+@router.post("/auth/register", status_code=status.HTTP_201_CREATED,
+             responses={409: {"description": "That email already has an account."}})
+def register(body: Registration, conn=Depends(get_conn)):
+    """Create a resident account and sign it in."""
+    try:
+        user = conn.execute(
+            """INSERT INTO users (first_name, last_name, email, password_hash, role)
+               VALUES (%s, %s, %s, %s, 'resident') RETURNING user_id""",
+            (body.first_name, body.last_name, body.email,
+             passwords.hash(body.password.get_secret_value())),
+        ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(409, "An account with that email already exists. Sign in instead.") from None
+    conn.commit()
     return {"access_token": tokens.dumps(user["user_id"]), "token_type": "bearer"}
 
 
