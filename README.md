@@ -30,7 +30,7 @@ The [Dockerfile](Dockerfile) builds React and serves it with FastAPI. The [Rende
 
 Keep the shared PostgreSQL URI in the repository root's ignored `.env` file. Use [Supabase Connect](https://supabase.com/docs/guides/database/connecting-to-postgres) to copy the direct or session pooler URI. Encode special characters in the password and require TLS. The database password belongs only on the backend.
 
-Set `OPENGYM_SCHEMA=public` for the existing Seat 1 database. Run these commands from the repository root.
+The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=opengym` (the default in `.env.example` and `render.yaml`). `public` holds Seat 1's original tables, which lack migrations 003–004 and hashed passwords. If the direct `db.<project>.supabase.co` host doesn't resolve on your network, use the session pooler URI. Run these commands from the repository root.
 
 | Command | Purpose |
 | --- | --- |
@@ -166,7 +166,7 @@ The integrated entry points are `api/main.py` and `web/src/main.jsx`. The launch
 | --- | --- | --- |
 | 5 | `POST /api/auth/login`, `GET /api/me` | Login accepts `email` and `password` and returns `access_token`. Protected routes accept a bearer token. `/api/me` returns `user_id`, `role` (`resident` or `staff`) and `municipality_id` (null for residents). |
 | 5 | `POST /api/auth/register` | Accepts `first_name`, `last_name`, `email` and `password` (8–128 characters) and returns `access_token` with 201. Always creates a resident. A role or municipality in the request is refused (422). An email already in use, ignoring case, returns 409. |
-| 2 | `GET /api/gyms`, `GET /api/gyms/{gym_id}` | List items contain `gym_id`, `name`, `address`, `latitude`, `longitude`, `average_rating`, and `review_count`. Detail adds `accessibility_info` and an `equipment` array with `equipment_type_id`, `name`, `quantity`, and `condition_status`. |
+| 2 | `GET /api/gyms`, `GET /api/gyms/{gym_id}`, `GET /api/equipment-types` | List items contain `gym_id`, `name`, `address`, `latitude`, `longitude`, `average_rating`, and `review_count`. Optional `equipment_type_id` or `category` keeps gyms with that equipment in service (quantity above 0). Optional `lat` and `lng` (both or neither) sort nearest first and add `distance_km`. Detail adds `accessibility_info` and an `equipment` array with `equipment_type_id`, `name`, `category`, `quantity`, and `condition_status`. Equipment types lists types in service somewhere, with `category`, for the filter. |
 | 3 | `GET/POST /api/gyms/{gym_id}/reviews` | POST accepts `rating` and `comment` and returns the created row. GET returns an array of rows with `review_id`, `user_id`, `rating`, `comment`, and `created_at`. |
 | 3 | `POST /api/maintenance-requests`, `GET /api/me/maintenance-requests` | POST accepts `gym_id`, `equipment_type_id`, and `description`. It returns the created request. GET returns the resident's requests. A request has `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, and nullable `resolved_at`. |
 | 4 | `POST /api/staff/gyms`, `PATCH /api/staff/gyms/{gym_id}` | Register or edit a gym in the signed-in staff member's municipality: `name`, `address`, `latitude`, `longitude`, `accessibility_info` and an optional http(s) `photo_url`. PATCH changes only the fields sent; a null `photo_url` removes the photo. A gym in another municipality returns 404. `GET /api/staff/gyms` returns the same fields. |
