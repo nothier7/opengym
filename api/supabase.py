@@ -18,6 +18,13 @@ TABLES = {"municipalities", "users", "gyms", "gym_equipment", "equipment_types",
           "municipal_subscriptions"}
 PROCEDURES = {"submit_maintenance_request", "resolve_maintenance_request"}
 TRIGGERS = {"reviews_resident_only", "requests_resident_only"}
+# Migration 004 replaces the submission procedure from 003 under the same name,
+# so check its body for the out-of-service rule, not only that it exists.
+OUT_OF_SERVICE_RULE = """
+    SELECT bool_or(p.prosrc LIKE '%quantity = 0%' AND p.prosrc LIKE '%out of service%')
+      FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+     WHERE n.nspname = current_schema() AND p.proname = 'submit_maintenance_request'
+"""
 
 
 def database_url():
@@ -68,6 +75,8 @@ def check(conn, *, preview=False):
             if title == "Tables":
                 raise SystemExit("Missing tables: " + ", ".join(sorted(missing)))
             missing_items.extend(sorted(missing))
+    if "submit_maintenance_request" not in missing_items and not conn.execute(OUT_OF_SERVICE_RULE).fetchone()[0]:
+        missing_items.append("out-of-service rule (migration 004)")
     demo_users = conn.execute("""
         SELECT lower(email), role, municipality_id, password_hash LIKE '$argon2%'
         FROM users
@@ -89,7 +98,7 @@ def check(conn, *, preview=False):
             raise SystemExit(message)
         print(message, flush=True)
         return
-    print("OpenGym verified 11 tables, 2 procedures and 2 triggers.")
+    print("OpenGym verified 11 tables, 2 procedures (with the out-of-service rule) and 2 triggers.")
 
 
 def provider(url, schema, *, preview=False):

@@ -38,6 +38,8 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
     }
   }
 
+  // Quantity 0 means out of service; migration 004 also rejects these on the server.
+  const reportable = gym.data?.equipment.filter((e) => e.quantity > 0) ?? [];
   const edit = (fn) => (value) => { fn(value); setCreated(null); setError(null); };
 
   return (
@@ -65,9 +67,9 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
           <form className="og-res-form" onSubmit={submit}>
             <fieldset className="og-res-field">
               <legend>Which equipment?</legend>
-              {gym.data.equipment.length ? (
+              {reportable.length ? (
                 <div className="og-res-options">
-                  {gym.data.equipment.map((e) => (
+                  {reportable.map((e) => (
                     <label key={e.equipment_type_id} className="og-res-option">
                       <input
                         type="radio"
@@ -82,7 +84,11 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
                   ))}
                 </div>
               ) : (
-                <p className="og-res-muted">This gym has no equipment listed yet.</p>
+                <p className="og-res-muted">
+                  {gym.data.equipment.length
+                    ? "All equipment at this gym is out of service."
+                    : "This gym has no equipment listed yet."}
+                </p>
               )}
             </fieldset>
             <label className="og-res-field">

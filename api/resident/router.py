@@ -162,6 +162,12 @@ def create_maintenance_request(
             422,
             "That equipment isn't listed at this gym.",
         ) from None
+    except psycopg.errors.RaiseException:
+        # Migration 004: quantity 0 means the equipment is out of service.
+        raise HTTPException(
+            422,
+            "That equipment is out of service at this gym.",
+        ) from None
     return conn.execute(
         f"""SELECT {REQUEST_COLUMNS}
               FROM maintenance_requests m
