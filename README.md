@@ -10,7 +10,7 @@ The rehearsal build connects React, FastAPI and PostgreSQL. It includes gym disc
 
 Run **`docker compose up --build --wait`** from the repo root for the self-contained backup. Open [OpenGym on port 8039](http://127.0.0.1:8039/) in three tabs. Choose Maya, Evan and Sam. The local-only password is `LocalGymDemoOnly`. The database is private to Compose. It uses temporary storage and resets when the database container stops. Stopping only the web app preserves data while the database keeps running.
 
-Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work. The app supports discovery, reviews, issue reporting and resolution. The current staff screens do not edit gym listings or equipment.
+Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work. The app supports discovery, reviews, issue reporting and resolution. Staff can add existing equipment types to their own gyms and change quantity and condition on the Equipment page. Quantity 0 marks equipment out of service, so residents can’t report it. Staff cannot edit gym listings or create new equipment types.
 
 ### Render deployment
 
