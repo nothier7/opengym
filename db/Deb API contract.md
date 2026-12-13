@@ -65,7 +65,7 @@ These paths and JSON field names match the README. Feature owners implement thei
 | 3 | `POST /api/maintenance-requests` | Accept `gym_id`, `equipment_type_id`, `description`; set `user_id` from the signed-in resident |
 | 3 | `GET /api/me/maintenance-requests` | Return the signed-in resident's request rows |
 | 4 | `GET /api/staff/maintenance-requests` | Filter requests by the signed-in staff member's municipality |
-| 4 | `POST /api/staff/maintenance-requests/{request_id}/resolve` | Call the procedure with the signed-in staff member's municipality |
+| 4 | `POST /api/staff/maintenance-requests/{request_id}/resolve` | Call the procedure with the signed-in staff member's municipality. Optionally accept `condition_status` (`good`, `fair`, or `poor`) and update the linked `gym_equipment` row in the same transaction. |
 | 4 | `GET /api/staff/gyms` | The staff member's gyms with their `gym_equipment` rows |
 | 4 | `GET /api/staff/equipment-types` | Types staff can add to a gym |
 | 4 | `POST /api/staff/gyms/{gym_id}/equipment` | Insert one `gym_equipment` row for a gym in the staff member's municipality |
@@ -75,7 +75,7 @@ These paths and JSON field names match the README. Feature owners implement thei
 | 6 | `GET /api/staff/revenue` | Join `municipal_subscriptions` to `subscription_plans` for the staff member's municipality |
 | 6 | `GET /api/ads/active` | Return active ads joined to `partners` |
 
-Review JSON uses `review_id`, `user_id`, `rating`, `comment`, and `created_at`. A maintenance request uses `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, and nullable `resolved_at`. Staff routes must apply the municipality filter in SQL as well as checking the role.
+Review JSON uses `review_id`, `user_id`, `rating`, `comment`, and `created_at`. A maintenance request uses `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, and nullable `resolved_at`. The staff queue also returns the current equipment `condition_status`. Staff routes must apply the municipality filter in SQL as well as checking the role.
 
 ## Demo records and auth handoff
 

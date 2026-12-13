@@ -43,13 +43,22 @@ def test_rehearsal(monkeypatch):
     assert client.post("/api/maintenance-requests", headers=sam, json={
         "gym_id": 1, "equipment_type_id": 1, "description": "Issue"
     }).status_code == 403
-    assert len(client.get("/api/gyms").json()) == 2
+    gyms = client.get("/api/gyms").json()
+    assert len(gyms) == 2
+    by_id = {gym["gym_id"]: gym for gym in gyms}
+    assert by_id[1]["average_rating"] == 4.0
+    assert by_id[1]["review_count"] == 1
+    assert by_id[2]["average_rating"] == 3.0
+    assert by_id[2]["review_count"] == 1
     assert len(client.get("/api/gyms/1").json()["equipment"]) == 3
     assert client.get("/api/gyms/999").status_code == 404
     reviews = "/api/gyms/1/reviews"
     review = client.post(reviews, headers=maya, json={"rating": 5, "comment": "Great view!"})
     assert review.status_code == 201
     assert client.get(reviews, headers=evan).json()[0] == review.json()
+    gym_after_review = next(g for g in client.get("/api/gyms").json() if g["gym_id"] == 1)
+    assert gym_after_review["average_rating"] == 4.5
+    assert gym_after_review["review_count"] == 2
     payload = {"gym_id": 1, "equipment_type_id": 1, "description": "Loose grip"}
     report = client.post("/api/maintenance-requests", headers=maya, json=payload)
     assert report.status_code == 201
@@ -72,7 +81,10 @@ def test_rehearsal(monkeypatch):
     assert client.get("/api/staff/advertising", headers=maya).status_code == 403
     campaigns = client.get("/api/staff/advertising", headers=sam).json()
     assert float(campaigns[0]["monthly_fee"]) == 125
-    assert "monthly_fee" not in client.get("/api/ads/active").json()[0]
+    public_ads = client.get("/api/ads/active").json()
+    assert public_ads[0]["partner_name"] == "Hudson Cycle & Repair"
+    assert "image_url" in public_ads[0]
+    assert "monthly_fee" not in public_ads[0]
     with psycopg.connect(url) as db:
         for sql in ("INSERT INTO reviews (user_id, gym_id, rating) VALUES (3, 1, 4)",
                     "CALL submit_maintenance_request(3, 1, 1, 'test', NULL)"):

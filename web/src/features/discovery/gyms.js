@@ -13,8 +13,8 @@ async function readJson(path, signal) {
 export async function listGyms(signal) {
   if (!usesDemoData) return readJson('/api/gyms', signal);
 
-  return fixtures.map(({ gym_id, name, address, latitude, longitude }) => ({
-    gym_id, name, address, latitude, longitude,
+  return fixtures.map(({ gym_id, name, address, latitude, longitude, average_rating, review_count }) => ({
+    gym_id, name, address, latitude, longitude, average_rating, review_count,
   }));
 }
 

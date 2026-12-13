@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getGym, listGyms, usesDemoData } from './gyms.js';
+import { listSponsoredAds } from './ads.js';
 import { GymMap } from './GymMap.jsx';
 import './discovery.css';
 
@@ -50,6 +51,8 @@ function GymDetails({ gymId, canReport }) {
 export function DiscoveryPage({ header, initialId = null, canReport }) {
   const [gyms, setGyms] = useState(null);
   const [error, setError] = useState(false);
+  const [sponsoredAd, setSponsoredAd] = useState(null);
+  const [adError, setAdError] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(initialId);
 
@@ -59,6 +62,16 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
       if (!request.signal.aborted) setGyms(results);
     }).catch(() => {
       if (!request.signal.aborted) setError(true);
+    });
+    return () => request.abort();
+  }, []);
+
+  useEffect(() => {
+    const request = new AbortController();
+    listSponsoredAds(request.signal).then((ads) => {
+      if (!request.signal.aborted) setSponsoredAd(ads[0] ?? null);
+    }).catch(() => {
+      if (!request.signal.aborted) setAdError(true);
     });
     return () => request.abort();
   }, []);
@@ -90,6 +103,14 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
                 placeholder={usesDemoData ? "Try Harlem…" : "Try Long Island City…"} value={query}
                 onChange={(event) => setQuery(event.target.value)} />
             </section>
+            {adError && <p className="sponsored-error" role="status">Sponsored information is temporarily unavailable.</p>}
+            {sponsoredAd && (
+              <aside className="sponsored-card" aria-label="Sponsored">
+                <p className="sponsored-label">Sponsored</p>
+                <img src={sponsoredAd.image_url} alt={`${sponsoredAd.partner_name} sponsored ad`} loading="lazy" />
+                <p className="sponsored-name">{sponsoredAd.partner_name}</p>
+              </aside>
+            )}
             <section className="locations" aria-labelledby="locations-title">
               <h2 id="locations-title">{gyms ? visibleGyms.length + (visibleGyms.length === 1 ? ' gym' : ' gyms') : 'Gyms'}</h2>
               {error && <p role="alert">Gyms couldn’t load. Refresh the page to try again.</p>}
@@ -102,6 +123,11 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
                       onClick={() => setSelectedId(gym.gym_id)}>
                       <strong>{gym.name}</strong>
                       <span>{gym.address}</span>
+                      <span className="gym-rating">
+                        {gym.review_count > 0 && gym.average_rating != null
+                          ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 · ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
+                          : 'No reviews yet'}
+                      </span>
                     </button>
                   </li>
                 ))}

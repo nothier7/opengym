@@ -33,15 +33,23 @@ class StaffMaintenanceRequest(BaseModel):
     # Extra display fields so the queue is readable without more lookups.
     gym_name: str
     equipment_name: str
+    condition_status: str
+
+
+class ResolveMaintenanceRequestIn(BaseModel):
+    condition_status: Literal["good", "fair", "poor"] | None = None
 
 
 _SELECT_REQUESTS = """
     SELECT r.request_id, r.gym_id, r.equipment_type_id, r.description,
            r.status, r.created_at, r.resolved_at,
-           g.name AS gym_name, e.name AS equipment_name
+           g.name AS gym_name, e.name AS equipment_name,
+           ge.condition_status
       FROM maintenance_requests AS r
       JOIN gyms AS g ON g.gym_id = r.gym_id
       JOIN equipment_types AS e ON e.equipment_type_id = r.equipment_type_id
+      JOIN gym_equipment AS ge
+        ON ge.gym_id = r.gym_id AND ge.equipment_type_id = r.equipment_type_id
      WHERE g.municipality_id = %(municipality_id)s
 """
 
@@ -72,6 +80,7 @@ def list_maintenance_requests(
 )
 def resolve_maintenance_request(
     request_id: int,
+    body: ResolveMaintenanceRequestIn | None = None,
     staff: dict = Depends(get_current_staff),
     conn: psycopg.Connection = Depends(get_conn),
 ):
@@ -81,7 +90,7 @@ def resolve_maintenance_request(
     # Lock the row so a concurrent resolve waits instead of racing this one.
     current = conn.execute(
         """
-        SELECT r.status
+        SELECT r.status, r.gym_id, r.equipment_type_id
           FROM maintenance_requests AS r
           JOIN gyms AS g ON g.gym_id = r.gym_id
          WHERE r.request_id = %(request_id)s
@@ -105,6 +114,23 @@ def resolve_maintenance_request(
         # should not happen, but never report a rejected resolution as success.
         conn.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Request could not be resolved.")
+
+    if body is not None and body.condition_status is not None:
+        conn.execute(
+            """
+            UPDATE gym_equipment
+               SET condition_status = %(condition_status)s,
+                   updated_at = now()
+             WHERE gym_id = %(gym_id)s
+               AND equipment_type_id = %(equipment_type_id)s
+            """,
+            {
+                **params,
+                "gym_id": current["gym_id"],
+                "equipment_type_id": current["equipment_type_id"],
+                "condition_status": body.condition_status,
+            },
+        )
 
     updated = conn.execute(
         _SELECT_REQUESTS + " AND r.request_id = %(request_id)s", params
