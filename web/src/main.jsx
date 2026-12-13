@@ -4,6 +4,7 @@ import { apiBase } from './apiBase.js';
 import { DiscoveryPage } from './features/discovery/DiscoveryPage.jsx';
 import { GymReviews, MyRequests, ReportProblemForm } from './features/resident/index.js';
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
+import { StaffEquipmentPage } from './features/staff/StaffEquipmentPage.jsx';
 import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
 import { request, setSession } from './auth/session.js';
@@ -51,6 +52,7 @@ function App() {
       {resident && <a href="#/reports" aria-current={page === 'reports' ? 'page' : undefined}>My reports</a>}
       {staff && <>
         <a href="#/queue" aria-current={page === 'queue' ? 'page' : undefined}>Queue</a>
+        <a href="#/equipment" aria-current={page === 'equipment' ? 'page' : undefined}>Equipment</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
       {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
@@ -60,14 +62,15 @@ function App() {
   </header>;
 
   if (page === 'queue' && staff) return <StaffQueuePage header={header} />;
+  if (page === 'equipment' && staff) return <StaffEquipmentPage header={header} />;
   let content;
-  const staffOnly = page === 'queue' || page === 'revenue';
+  const staffOnly = page === 'queue' || page === 'equipment' || page === 'revenue';
   const residentOnly = page === 'reports' || action === 'report';
   if (!readOnly && !user && (page === 'login' || residentOnly || staffOnly)) {
     content = <Login onLogin={(account) => {
       setUser(account);
       const target = page === 'login' ? returnTo : route;
-      const staffPage = ['/queue', '/revenue'].includes(target);
+      const staffPage = ['/queue', '/equipment', '/revenue'].includes(target);
       if (account.role === 'staff') location.hash = staffPage ? target : '/queue';
       else location.hash = staffPage || target === '/login' ? '/' : target;
       setReturnTo('/');

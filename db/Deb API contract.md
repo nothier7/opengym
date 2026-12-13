@@ -7,6 +7,7 @@ This is the Seat 1 handoff for the OpenGym database. It follows the final ERD an
 - `db/migrations/001_schema.sql` creates the 11 tables, keys, checks, and query indexes.
 - `db/migrations/002_resolve_maintenance_request.sql` creates the staff resolution procedure.
 - `db/migrations/003_resident_submissions.sql` adds the submission procedure and both author checks.
+- `db/migrations/004_out_of_service_equipment.sql` replaces the submission procedure so equipment with quantity 0 (out of service) cannot be reported.
 - `db/seeds/demo_seed.sql` inserts repeatable fictional demo records.
 - `db/Deb API contract.md` describes the database fields and the HTTP contracts that use them.
 
@@ -19,6 +20,7 @@ set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_schema.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_resolve_maintenance_request.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_resident_submissions.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_out_of_service_equipment.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/demo_seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/verify_demo.sql
 ```
@@ -31,6 +33,7 @@ Keep `DATABASE_URL` in a local `.env` file. Each developer should use their own 
 - User emails are unique without regard to letter case. Roles are `resident` or `staff`.
 - `gym_equipment` has the composite primary key `(gym_id, equipment_type_id)`. Its quantity and condition describe that gym/equipment pair.
 - A maintenance request references that same composite key, so it cannot report equipment that the gym does not have.
+- Quantity 0 means out of service. The row stays so past reports keep their equipment, but `submit_maintenance_request` raises `P0001` for it (migration 004).
 - Ratings range from 1 to 5. Prices and quantities cannot be negative. Coordinates and subscription/ad date ranges are checked.
 - Request statuses are `open` and `resolved`. Open requests have no `resolved_at`; resolved requests have one.
 - Seed data uses gym IDs 1 and 2, one for each municipality. The seed can be run again to restore the demo rows and open requests.
@@ -63,6 +66,10 @@ These paths and JSON field names match the README. Feature owners implement thei
 | 3 | `GET /api/me/maintenance-requests` | Return the signed-in resident's request rows |
 | 4 | `GET /api/staff/maintenance-requests` | Filter requests by the signed-in staff member's municipality |
 | 4 | `POST /api/staff/maintenance-requests/{request_id}/resolve` | Call the procedure with the signed-in staff member's municipality |
+| 4 | `GET /api/staff/gyms` | The staff member's gyms with their `gym_equipment` rows |
+| 4 | `GET /api/staff/equipment-types` | Types staff can add to a gym |
+| 4 | `POST /api/staff/gyms/{gym_id}/equipment` | Insert one `gym_equipment` row for a gym in the staff member's municipality |
+| 4 | `PATCH /api/staff/gyms/{gym_id}/equipment/{equipment_type_id}` | Update quantity and/or condition and stamp `updated_at` |
 | 6 | `GET /api/staff/reports/maintenance` | Group request counts by gym and status |
 | 6 | `GET /api/staff/reports/maintenance.csv` | Export the same report rows as CSV |
 | 6 | `GET /api/staff/revenue` | Join `municipal_subscriptions` to `subscription_plans` for the staff member's municipality |

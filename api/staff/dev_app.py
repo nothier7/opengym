@@ -25,7 +25,7 @@ app.add_middleware(
     allow_origins=os.environ.get(
         "OPENGYM_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
     ).split(","),
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(router)

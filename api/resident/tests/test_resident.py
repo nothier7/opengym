@@ -67,6 +67,21 @@ def test_equipment_the_gym_does_not_have_is_rejected(client):
     assert "isn't listed" in response.json()["detail"]
 
 
+def test_out_of_service_equipment_is_rejected_but_history_stays(client, sql):
+    # Migration 004: quantity 0 keeps the row and its reports but blocks new ones.
+    sql("UPDATE gym_equipment SET quantity = 0 WHERE gym_id = 1 AND equipment_type_id = 2")
+    response = client.post(
+        "/api/maintenance-requests",
+        json={"gym_id": 1, "equipment_type_id": 2, "description": "Still wobbly"},
+        headers=as_user(MAYA),
+    )
+    assert response.status_code == 422
+    assert "out of service" in response.json()["detail"]
+    mine = client.get("/api/me/maintenance-requests", headers=as_user(MAYA)).json()
+    # Maya's seeded parallel-bar report (request 1) is still there; nothing new was added.
+    assert [r["request_id"] for r in mine] == [1]
+
+
 def test_unknown_gym_is_404(client):
     assert client.get("/api/gyms/999/reviews").status_code == 404
     assert (

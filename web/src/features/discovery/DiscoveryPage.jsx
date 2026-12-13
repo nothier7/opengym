@@ -34,7 +34,7 @@ function GymDetails({ gymId, canReport }) {
           {gym.equipment.map((item) => (
             <li key={item.equipment_type_id}>
               <strong>{item.name} × {item.quantity}</strong>
-              <span>{item.condition_status || 'Condition unlisted'}</span>
+              <span>{item.quantity === 0 ? 'Out of service' : item.condition_status || 'Condition unlisted'}</span>
             </li>
           ))}
         </ul>

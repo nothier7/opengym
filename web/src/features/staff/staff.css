@@ -125,6 +125,37 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 .request-actions span { color: var(--muted); font-size: 0.88rem; }
 
+/* Equipment inventory */
+.gym-title { font-size: 1.05rem; }
+.inventory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.inventory-row > div:first-child { flex: 1 1 180px; }
+.inventory-row label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.inventory-row input,
+.inventory-row select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #8195a2;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink, inherit);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.inventory-row input { width: 6em; }
+.inventory-row .request-error { flex-basis: 100%; margin-top: 0; }
+.add-equipment { padding: 18px 22px; border-top: 1px solid var(--line); background: #f8fafb; }
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -135,7 +166,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 
 @media (max-width: 700px) {
-  .staff-intro, .staff-toolbar, .request-card { padding-left: 16px; padding-right: 16px; }
+  .staff-intro, .staff-toolbar, .request-card, .add-equipment { padding-left: 16px; padding-right: 16px; }
   .staff-toolbar { flex-wrap: wrap; }
 }
 

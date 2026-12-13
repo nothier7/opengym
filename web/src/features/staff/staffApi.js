@@ -11,8 +11,11 @@ export class StaffApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', signal } = {}) {
-  const response = await apiFetch(path, { method, signal });
+async function request(path, { method = 'GET', signal, body } = {}) {
+  const headers = body ? { 'Content-Type': 'application/json' } : undefined;
+  const response = await apiFetch(path, {
+    method, signal, headers, body: body ? JSON.stringify(body) : undefined,
+  });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new StaffApiError(response.status, body.detail ?? `Request failed (${response.status})`);
@@ -38,4 +41,24 @@ export async function resolveStaffRequest(requestId) {
   row.status = 'resolved';
   row.resolved_at = new Date().toISOString();
   return { ...row };
+}
+
+// Equipment inventory. These need the API: the equipment page only exists in
+// the full app (main.jsx), which always has an API base.
+export function listStaffGyms(signal) {
+  return request('/api/staff/gyms', { signal });
+}
+
+export function listEquipmentTypes(signal) {
+  return request('/api/staff/equipment-types', { signal });
+}
+
+export function addGymEquipment(gymId, item) {
+  return request(`/api/staff/gyms/${gymId}/equipment`, { method: 'POST', body: item });
+}
+
+export function updateGymEquipment(gymId, equipmentTypeId, changes) {
+  return request(`/api/staff/gyms/${gymId}/equipment/${equipmentTypeId}`, {
+    method: 'PATCH', body: changes,
+  });
 }
