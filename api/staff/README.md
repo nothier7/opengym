@@ -6,7 +6,7 @@
 | --- | --- |
 | `GET /api/staff/maintenance-requests` | Requests at gyms in the signed-in staff member's municipality, open first, newest first. Optional `?status=open` or `?status=resolved`. |
 | `GET /api/staff/maintenance-requests/summary` | `{open, resolved}` counts for your municipality. The Queue badge in the app header polls this. |
-| `POST /api/staff/maintenance-requests/{request_id}/resolve` | Calls `resolve_maintenance_request(request_id, municipality_id)` and returns the updated request. |
+| `POST /api/staff/maintenance-requests/{request_id}/resolve` | Calls `resolve_maintenance_request(request_id, municipality_id)` and returns the updated request. Optionally accepts `{"condition_status":"good"|"fair"|"poor"}` to update the linked inventory in the same transaction. |
 | `GET /api/staff/gyms` | Gyms in your municipality with their listing fields and equipment inventory. |
 | `POST /api/staff/gyms` | Registers a gym in your municipality: `name`, `address`, `latitude`, `longitude`, optional `accessibility_info` and `photo_url` (an https link, checked by `api/photos.py`). 201 with the listing. |
 | `PATCH /api/staff/gyms/{gym_id}` | Edits any of those fields. Only fields sent change. `photo_url: null` removes the photo. |
@@ -14,7 +14,7 @@
 | `POST /api/staff/gyms/{gym_id}/equipment` | Adds an existing type to your gym: `equipment_type_id`, `quantity` (1-999), `condition_status` (`good`, `fair` or `poor`). 201 with the new row. |
 | `PATCH /api/staff/gyms/{gym_id}/equipment/{equipment_type_id}` | Changes `quantity` (0-999) and/or `condition_status` and stamps `updated_at`. Quantity 0 means out of service. |
 
-Rows use Seat 3's request fields (`request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, `resolved_at`) plus `gym_name` and `equipment_name` for display.
+Rows use Seat 3's request fields (`request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, `resolved_at`) plus `gym_name`, `equipment_name`, and current `condition_status` for display.
 
 | Status | When |
 | --- | --- |

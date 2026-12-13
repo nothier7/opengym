@@ -32,15 +32,19 @@ export async function listStaffRequests(signal) {
   return demoRows.map((row) => ({ ...row }));
 }
 
-export async function resolveStaffRequest(requestId) {
+export async function resolveStaffRequest(requestId, conditionStatus) {
   if (!usesDemoData) {
-    return request(`/api/staff/maintenance-requests/${requestId}/resolve`, { method: 'POST' });
+    return request(`/api/staff/maintenance-requests/${requestId}/resolve`, {
+      method: 'POST',
+      body: conditionStatus ? { condition_status: conditionStatus } : undefined,
+    });
   }
   const row = demoRows.find((item) => item.request_id === requestId);
   if (!row) throw new StaffApiError(404, 'Maintenance request not found.');
   if (row.status !== 'open') throw new StaffApiError(409, 'Request is already resolved.');
   row.status = 'resolved';
   row.resolved_at = new Date().toISOString();
+  if (conditionStatus) row.condition_status = conditionStatus;
   return { ...row };
 }
 

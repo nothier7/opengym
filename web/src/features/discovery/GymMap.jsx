@@ -14,7 +14,7 @@ function coordinatesFor(gym) {
   return [latitude, longitude];
 }
 
-export function GymMap({ gyms, selectedId, onSelect }) {
+export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
   const element = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
@@ -42,14 +42,20 @@ export function GymMap({ gyms, selectedId, onSelect }) {
     for (const gym of gyms) {
       const coordinates = coordinatesFor(gym);
       if (!coordinates) continue;
-      const icon = L.divIcon({ className: 'gym-marker', iconSize: [22, 22] });
+      const hasRating = gym.review_count > 0 && gym.average_rating != null;
+      const markerLabel = document.createElement('span');
+      markerLabel.textContent = hasRating ? Number(gym.average_rating).toFixed(1) : '—';
+      const icon = L.divIcon({ className: 'gym-marker', html: markerLabel, iconSize: [36, 36] });
       const label = document.createElement('span');
-      label.textContent = gym.name;
+      const rating = hasRating
+        ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 from ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
+        : 'No reviews yet';
+      label.textContent = `${gym.name} · ${rating}`;
       const marker = L.marker(coordinates, { icon, title: gym.name, alt: gym.name })
         .bindTooltip(label)
         .on('click', () => onSelect(gym.gym_id))
         .addTo(group);
-      marker.getElement()?.setAttribute('aria-label', gym.name);
+      marker.getElement()?.setAttribute('aria-label', `${gym.name} · ${rating}`);
       activeMarkers.set(gym.gym_id, marker);
     }
 
@@ -69,6 +75,15 @@ export function GymMap({ gyms, selectedId, onSelect }) {
       map.current.panTo(marker.getLatLng(), { animate: !reduceMotion });
     }
   }, [gyms, selectedId]);
+
+  // "You are here" dot while gyms are sorted by distance.
+  useEffect(() => {
+    if (!origin) return undefined;
+    const dot = L.circleMarker([origin.lat, origin.lng], {
+      radius: 8, color: '#ffffff', weight: 3, fillColor: '#12638b', fillOpacity: 1,
+    }).bindTooltip('You are here').addTo(map.current);
+    return () => dot.remove();
+  }, [origin]);
 
   return <div className="gym-map" ref={element} role="region" aria-label="Map of outdoor gyms" />;
 }

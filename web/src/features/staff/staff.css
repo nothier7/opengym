@@ -124,6 +124,24 @@ button:disabled { opacity: 0.6; cursor: progress; }
   margin-top: 14px;
 }
 .request-actions span { color: var(--muted); font-size: 0.88rem; }
+.resolution-condition {
+  display: grid;
+  gap: 4px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.resolution-condition select {
+  min-height: 44px;
+  min-width: 132px;
+  padding: 6px 10px;
+  border: 1px solid #8195a2;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
 
 /* Equipment inventory */
 .gym-title { font-size: 1.05rem; }
