@@ -48,6 +48,9 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
 
   useEffect(() => {
     const group = L.layerGroup().addTo(map.current);
+    // On touch screens a tap would open the hover label, which repeats the
+    // selected-gym card and runs off narrow screens; each pin keeps its aria-label.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
     const activeMarkers = new Map();
 
     gyms.forEach((gym, index) => {
@@ -63,9 +66,9 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
         : 'No reviews yet';
       label.textContent = `${waypoint(index)} · ${gym.name} · ${rating}`;
       const marker = L.marker(coordinates, { icon, title: gym.name, alt: gym.name })
-        .bindTooltip(label)
         .on('click', () => onSelect(gym.gym_id))
         .addTo(group);
+      if (!touch) marker.bindTooltip(label);
       marker.getElement()?.setAttribute('aria-label', `${gym.name} · ${rating}`);
       activeMarkers.set(gym.gym_id, marker);
     });
