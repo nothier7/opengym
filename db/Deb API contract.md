@@ -6,6 +6,7 @@ This is the Seat 1 handoff for the OpenGym database. It follows the final ERD an
 
 - `db/migrations/001_schema.sql` creates the 11 tables, keys, checks, and query indexes.
 - `db/migrations/002_resolve_maintenance_request.sql` creates the staff resolution procedure.
+- `db/migrations/003_resident_submissions.sql` adds the submission procedure and both author checks.
 - `db/seeds/demo_seed.sql` inserts repeatable fictional demo records.
 - `db/Deb API contract.md` describes the database fields and the HTTP contracts that use them.
 
@@ -17,6 +18,7 @@ set -a
 set +a
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_schema.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_resolve_maintenance_request.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_resident_submissions.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/demo_seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/verify_demo.sql
 ```
@@ -70,7 +72,7 @@ Review JSON uses `review_id`, `user_id`, `rating`, `comment`, and `created_at`. 
 
 ## Demo records and auth handoff
 
-Gym 1 is Hunter's Point South Park in Queens; its map pin is approximate. NYC Parks lists the park's fitness equipment and location [on the park page](https://www.nycgovparks.org/parks/hunterspointsouthpark). Gym 2 remains in Troy so the seed still covers two municipalities. Review and report text is short and specific to the equipment. Names and contact addresses use fictional `.example` domains. Seeded account `password_hash` values are placeholders because Seat 5 owns the login hash format; replace them with hashes from the auth implementation before password sign-in. The demo records are for development only.
+Gym 1 is Hunter's Point South Park in Queens; its map pin is approximate. NYC Parks lists the park's fitness equipment and location [on the park page](https://www.nycgovparks.org/parks/hunterspointsouthpark). Gym 2 remains in Troy so the seed still covers two municipalities. Review and report text is short and specific to the equipment. Names and contact addresses use fictional `.example` domains. The SQL seed contains placeholder hashes. The rehearsal launcher replaces them with Argon2 hashes of a temporary password in its own database. The demo records are for development only.
 
 ## 2NF note for the demo
 

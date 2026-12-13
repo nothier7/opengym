@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { getMyMaintenanceRequests } from "./api.js";
 import { formatDate, useLoad } from "./useLoad.js";
 import "../discovery/discovery.css";
@@ -11,14 +11,8 @@ const VIEWS = { all: "All", open: "Open", resolved: "Resolved" };
 // window shows up without a manual reload.
 // Route suggestion: /me/requests  →  <MyRequests />
 export default function MyRequests({ gymHref = (id) => `/gyms/${id}` }) {
-  const requests = useLoad(getMyMaintenanceRequests, []);
+  const requests = useLoad(getMyMaintenanceRequests, [], true);
   const [view, setView] = useState("all");
-
-  useEffect(() => {
-    const onFocus = () => requests.reload();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [requests.reload]);
 
   const rows = requests.data ?? [];
   const counts = { all: rows.length, open: 0, resolved: 0 };

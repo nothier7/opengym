@@ -18,6 +18,7 @@ REPO = Path(__file__).resolve().parents[3]
 SQL_FILES = [
     REPO / "db/migrations/001_schema.sql",
     REPO / "db/migrations/002_resolve_maintenance_request.sql",
+    REPO / "db/migrations/003_resident_submissions.sql",
     REPO / "db/seeds/demo_seed.sql",
 ]
 

@@ -3,7 +3,7 @@ import { getGym, listGyms, usesDemoData } from './gyms.js';
 import { GymMap } from './GymMap.jsx';
 import './discovery.css';
 
-function GymDetails({ gymId }) {
+function GymDetails({ gymId, canReport }) {
   const [gym, setGym] = useState(null);
   const [error, setError] = useState(false);
 
@@ -24,6 +24,10 @@ function GymDetails({ gymId }) {
     <>
       <h2>{gym.name}</h2>
       <p className="muted">{gym.address}</p>
+      {!usesDemoData && <div className="og-actions">
+        <a href={'#/gyms/' + gymId + '/reviews'}>Reviews</a>
+        {canReport && <a href={'#/gyms/' + gymId + '/report'}>Report a problem</a>}
+      </div>}
       <h3>Equipment</h3>
       {gym.equipment.length ? (
         <ul className="equipment">
@@ -41,11 +45,11 @@ function GymDetails({ gymId }) {
   );
 }
 
-export function DiscoveryPage() {
+export function DiscoveryPage({ header, initialId = null, canReport }) {
   const [gyms, setGyms] = useState(null);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(initialId);
 
   useEffect(() => {
     const request = new AbortController();
@@ -70,10 +74,10 @@ export function DiscoveryPage() {
   return (
     <>
       <a className="skip-link" href="#discovery">Skip to gym discovery</a>
-      <header className="site-header">
+      {header ?? <header className="site-header">
         <span className="wordmark" translate="no">Open<span>Gym</span></span>
         {usesDemoData && <span className="demo-label">Demo listings</span>}
-      </header>
+      </header>}
       <main className="discovery" id="discovery" tabIndex={-1}>
         <div className="explorer">
           <div className="discovery-panel">
@@ -81,7 +85,7 @@ export function DiscoveryPage() {
               <h1 id="discovery-title">Find an outdoor gym</h1>
               <label htmlFor="gym-search">Gym or neighborhood</label>
               <input id="gym-search" name="gym-search" type="search" autoComplete="off"
-                placeholder="Try Harlem…" value={query}
+                placeholder={usesDemoData ? "Try Harlem…" : "Try Long Island City…"} value={query}
                 onChange={(event) => setQuery(event.target.value)} />
             </section>
             <section className="locations" aria-labelledby="locations-title">
@@ -103,7 +107,7 @@ export function DiscoveryPage() {
             </section>
             {activeId != null && (
               <section className="details" aria-label="Selected gym details" aria-live="polite">
-                <GymDetails key={activeId} gymId={activeId} />
+                <GymDetails canReport={canReport} key={activeId} gymId={activeId} />
               </section>
             )}
           </div>
