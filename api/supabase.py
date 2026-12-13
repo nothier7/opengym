@@ -68,7 +68,20 @@ def check(conn, *, preview=False):
             if title == "Tables":
                 raise SystemExit("Missing tables: " + ", ".join(sorted(missing)))
             missing_items.extend(sorted(missing))
-    if conn.execute("SELECT EXISTS (SELECT 1 FROM users WHERE password_hash = '!seat5-hash-needed!')").fetchone()[0]:
+    demo_users = conn.execute("""
+        SELECT lower(email), role, municipality_id, password_hash LIKE '$argon2%'
+        FROM users
+        WHERE lower(email) IN ('maya.brooks@example.test', 'evan.reed@example.test',
+                               'sam.patel@example.test')
+    """).fetchall()
+    ready = {email: (role, city, hashed) for email, role, city, hashed in demo_users}
+    for email in ("maya.brooks@example.test", "evan.reed@example.test"):
+        if ready.get(email, (None,))[0] != "resident":
+            missing_items.append(f"resident {email}")
+    staff = ready.get("sam.patel@example.test")
+    if not staff or staff[0] != "staff" or staff[1] is None:
+        missing_items.append("municipal staff account")
+    if any(not hashed for _, _, _, hashed in demo_users):
         missing_items.append("demo account passwords")
     if missing_items:
         message = "Missing " + ", ".join(missing_items)

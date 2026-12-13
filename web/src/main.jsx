@@ -9,23 +9,33 @@ import { Login } from './auth/Login.jsx';
 import { request, setSession } from './auth/session.js';
 import './shell.css';
 
+const readOnly = import.meta.env.VITE_PREVIEW === '1';
+
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || '/');
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(sessionStorage.getItem('og.session')));
+  const [loading, setLoading] = useState(!readOnly && Boolean(sessionStorage.getItem('og.session')));
   const [returnTo, setReturnTo] = useState('/');
   useEffect(() => {
     function change() {
       setRoute(location.hash.slice(1) || '/');
       window.scrollTo(0, 0);
     }
+    function expired() {
+      setUser(null);
+      setReturnTo(location.hash.slice(1) || '/');
+      location.hash = '/login';
+    }
     window.addEventListener('hashchange', change);
-    const token = sessionStorage.getItem('og.session');
-    if (token) {
-      setSession(token);
+    window.addEventListener('opengym:expired', expired);
+    if (readOnly) setSession(null);
+    else if (sessionStorage.getItem('og.session')) {
       request('/me').then(setUser).catch(() => setSession(null)).finally(() => setLoading(false));
     }
-    return () => window.removeEventListener('hashchange', change);
+    return () => {
+      window.removeEventListener('hashchange', change);
+      window.removeEventListener('opengym:expired', expired);
+    };
   }, []);
   if (loading) return <p role="status">Opening OpenGym…</p>;
 
@@ -43,7 +53,7 @@ function App() {
         <a href="#/queue" aria-current={page === 'queue' ? 'page' : undefined}>Queue</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
-      {user ? <button onClick={() => { setSession(null); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
+      {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
         {user.first_name} · Sign out
       </button> : <a href="#/login" onClick={() => setReturnTo(page === 'login' ? '/' : route)}>Sign in</a>}
     </nav>
@@ -51,11 +61,23 @@ function App() {
 
   if (page === 'queue' && staff) return <StaffQueuePage header={header} />;
   let content;
-  if (page === 'login' || (!user && (page === 'reports' || action === 'report'))) {
+  const staffOnly = page === 'queue' || page === 'revenue';
+  const residentOnly = page === 'reports' || action === 'report';
+  if (!readOnly && !user && (page === 'login' || residentOnly || staffOnly)) {
     content = <Login onLogin={(account) => {
       setUser(account);
-      location.hash = account.role === 'staff' ? '/queue' : (page === 'login' ? returnTo : route);
+      const target = page === 'login' ? returnTo : route;
+      const staffPage = ['/queue', '/revenue'].includes(target);
+      if (account.role === 'staff') location.hash = staffPage ? target : '/queue';
+      else location.hash = staffPage || target === '/login' ? '/' : target;
+      setReturnTo('/');
     }} />;
+  } else if ((staffOnly && !staff) || (residentOnly && !resident)) {
+    content = <main className="og-login og-res-panel">
+      <h1>{readOnly ? 'Read-only preview' : staffOnly ? 'Staff access only' : 'Resident access only'}</h1>
+      <p>{readOnly ? 'You can browse equipment and reviews in this preview.' : 'Sign out to switch accounts.'}</p>
+      <a href="#/">Explore gyms</a>
+    </main>;
   } else if (page === 'revenue' && staff) content = <ReportingPage />;
   else if (page === 'reports' && resident) {
     content = <main className="og-res-page"><MyRequests gymHref={gymHref} /></main>;
@@ -64,13 +86,13 @@ function App() {
       <div className="og-actions">
         <a href={gymHref(gymId)}>← Gym details</a>
         {action === 'report' ? <a href={gymHref(gymId) + '/reviews'}>Reviews</a> :
-          !staff && <a href={gymHref(gymId) + '/report'}>Report a problem</a>}
+          !staff && !readOnly && <a href={gymHref(gymId) + '/report'}>Report a problem</a>}
       </div>
       {action === 'reviews' ? <GymReviews gymId={gymId} canPost={resident} /> :
         <ReportProblemForm gymId={gymId} myRequestsHref="#/reports" />}
     </main>;
   } else {
-    return <DiscoveryPage key={route} header={header} initialId={gymId || null} canReport={!staff} />;
+    return <DiscoveryPage key={route} header={header} initialId={gymId || null} canReport={!staff && !readOnly} />;
   }
   return <>{header}{content}</>;
 }

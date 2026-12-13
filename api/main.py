@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
@@ -32,8 +32,16 @@ use_database(get_conn)
 for router in (accounts, discovery, resident, staff, reporting, campaigns):
     app.include_router(router)
 
-dist = Path(__file__).resolve().parents[1] / "web" / (
-    "dist-supabase" if os.getenv("OPENGYM_WEB_DIST") == "dist-supabase" else "dist"
-)
+
+@app.get("/healthz", include_in_schema=False)
+def health(conn=Depends(get_conn)):
+    conn.execute("SELECT gym_id FROM gyms LIMIT 1")
+    return {"status": "ok"}
+
+
+build = os.getenv("OPENGYM_WEB_DIST", "dist")
+if build not in {"dist", "dist-live", "dist-supabase"}:
+    raise RuntimeError("Unknown web build directory.")
+dist = Path(__file__).resolve().parents[1] / "web" / build
 if (dist / "index.html").exists():
     app.mount("/", StaticFiles(directory=dist, html=True), name="web")

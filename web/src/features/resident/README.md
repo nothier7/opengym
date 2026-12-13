@@ -1,10 +1,10 @@
 # Resident review and report screens (Seat 3)
 
-| Component | Suggested route | What it does |
+| Component | Integrated route | What it does |
 | --- | --- | --- |
-| `GymReviews` | `/gyms/:gymId/reviews` | Average rating, a review form for residents (`canPost={false}` hides it), and the public list. |
-| `ReportProblemForm` | `/gyms/:gymId/report` | Picks from the gym's own equipment, takes a description, and confirms with a link to `/me/requests`. |
-| `MyRequests` | `/me/requests` | The resident's reports with Open/Resolved badges. Reloads when the tab regains focus. |
+| `GymReviews` | `#/gyms/:gymId/reviews` | Average rating, a review form for residents (`canPost={false}` hides it), and the public list. |
+| `ReportProblemForm` | `#/gyms/:gymId/report` | Picks from the gym's own equipment, takes a description, and confirms with a link to `#/reports`. |
+| `MyRequests` | `#/reports` | The resident's reports with Open/Resolved badges. Reloads when the tab regains focus. |
 
 Each screen takes the gym ID as a prop, so it works with any router.
 
@@ -28,6 +28,5 @@ Then put `VITE_API_BASE_URL=http://localhost:8001` in `web/.env.local` and resta
 
 ## Hand-off notes
 
-- Seat 5: register the three screens, then delete `resident.html` and `devEntry.jsx`. Call `setAuthToken(token)` from `api.js` after sign-in.
-- Seat 2: link to `/gyms/{gym_id}/reviews` and `/gyms/{gym_id}/report` from the gym details.
+- The integrated app uses the tab session in `src/auth/session.js`. Keep standalone development identities on a disposable local database.
 - Styles live in `resident.css`, prefixed `og-res-`, with colors as CSS variables on `.og-res`.

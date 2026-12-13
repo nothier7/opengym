@@ -14,6 +14,7 @@ export function Login({ onLogin }) {
       setSession(access_token);
       onLogin(await request('/me'));
     } catch (err) {
+      setSession(null);
       setError(err.message);
       setBusy(false);
     }

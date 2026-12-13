@@ -1,13 +1,8 @@
+import { apiFetch } from '../../auth/session.js';
 import fixtures from './requests.json';
 
 import { apiBase } from '../../apiBase.js';
 export const usesDemoData = !apiBase;
-
-// Seat 5: call setAuthToken after sign-in so staff requests carry the bearer token.
-let authToken = null;
-export function setAuthToken(token) {
-  authToken = token;
-}
 
 export class StaffApiError extends Error {
   constructor(status, message) {
@@ -17,8 +12,7 @@ export class StaffApiError extends Error {
 }
 
 async function request(path, { method = 'GET', signal } = {}) {
-  const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
-  const response = await fetch(new URL(path, apiBase), { method, headers, signal });
+  const response = await apiFetch(path, { method, signal });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new StaffApiError(response.status, body.detail ?? `Request failed (${response.status})`);

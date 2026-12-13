@@ -1,10 +1,30 @@
 # OpenGym
 
-OpenGym is a CSC 336 Database Systems group project for discovering free outdoor gyms, checking available equipment, reading reviews, and reporting maintenance issues. Municipal staff manage gym listings and maintenance requests.
+OpenGym is a CSC 336 Database Systems group project for discovering free outdoor gyms, checking available equipment, reading reviews, and reporting maintenance issues. Municipal staff review and resolve maintenance requests for their own city.
 
 ## Project status
 
 The rehearsal build connects React, FastAPI and PostgreSQL. It includes gym discovery, resident reviews and maintenance reports, the municipal queue, revenue reporting and CSV export.
+
+### Seat 5 setup
+
+Run **`docker compose up --build --wait`** from the repo root for the self-contained backup. Open [OpenGym on port 8039](http://127.0.0.1:8039/) in three tabs. Choose Maya, Evan and Sam. The local-only password is `LocalGymDemoOnly`. The database is private to Compose. It uses temporary storage and resets when the database container stops. Stopping only the web app preserves data while the database keeps running.
+
+Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work. The app supports discovery, reviews, issue reporting and resolution. The current staff screens do not edit gym listings or equipment.
+
+### Render deployment
+
+The [Dockerfile](Dockerfile) builds React and serves it with FastAPI. The [Render Blueprint](render.yaml) uses a free Docker web service with manual deploys. It needs the Git branch containing these files, a working shared database and an authorized Render account.
+
+1. Run `bash supabase.sh --check` first. Confirm all three accounts can sign in. The hosted app stops on missing database dependencies and never seeds or resets the team database.
+2. In Render, create a Blueprint from this repository and choose the integration branch or merged main. Set the private `DATABASE_URL` in Render. Use a backend-only database role with the required table, sequence and procedure privileges. Prefer the Supabase session pooler when the host needs IPv4. The Blueprint generates the session signing secret.
+3. Verify `/healthz` returns `{"status":"ok"}`, then sign in with the three demo email addresses. The hosted image uses the email field. The account picker and local password are for rehearsal only.
+
+| Account | Email | Access |
+| --- | --- | --- |
+| Maya | maya.brooks@example.test | Resident |
+| Evan | evan.reed@example.test | Resident |
+| Sam | sam.patel@example.test | NYC Parks staff |
 
 ### Supabase demo
 
@@ -15,7 +35,7 @@ Set `OPENGYM_SCHEMA=public` for the existing Seat 1 database. Run these commands
 | Command | Purpose |
 | --- | --- |
 | `PORT=8038 bash supabase.sh --preview` | Preview the existing gyms and reviews with read-only transactions, even before sign-in is configured. |
-| `bash supabase.sh --check` | Check for the 11 tables, two procedures, two triggers and placeholder demo passwords. |
+| `bash supabase.sh --check` | Check the 11 tables, two procedures, two triggers, demo roles and password hash format. |
 | `bash supabase.sh` | Serve the integrated app at [localhost:8037](http://127.0.0.1:8037/) once the checks pass. Changes persist across restarts. |
 | `bash supabase.sh --inspect` | Show the current data and database objects without displaying password hashes. |
 

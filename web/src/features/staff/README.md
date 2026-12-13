@@ -20,8 +20,7 @@ To use the real API, start it from the repository root (see `api/staff/README.md
 
 Then put `VITE_API_BASE_URL=http://localhost:8000` in `web/.env.local` and restart Vite.
 
-## Hand-off notes for Seat 5
+## Integrated app
 
-- `staff.html` and `devEntry.jsx` are temporary. Register `StaffQueuePage` in the app's routes for staff users, then delete both.
-- Call `setAuthToken(token)` from `staffApi.js` after sign-in so staff requests send the bearer token.
+- Staff enter the queue at `#/queue`. The client uses the signed-in tab’s token from `src/auth/session.js`. Use the development server only with disposable local data.
 - The page imports `../discovery/discovery.css` for the shared colors and header. Move those into a shared stylesheet if one is added.

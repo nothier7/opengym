@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: opengym-csc336
+    runtime: docker
+    plan: free
+    region: virginia
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: OPENGYM_SCHEMA
+        value: public
+      - key: OPENGYM_SECRET
+        generateValue: true
