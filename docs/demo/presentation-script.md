@@ -1,16 +1,16 @@
 # OpenGym · Seven-minute presentation script
 
-Use the [rehearsal setup](rehearsal.md) before starting. Seat 5 is the host. Read the spoken lines in order. *Italics are actions.* The last section is for questions after the demo.
+Use the [rehearsal setup](rehearsal.md) before starting. Poetence (Seat 5) hosts the presentation. Read the spoken lines in order. *Italics are actions.* The last section is for questions after the demo.
 
 Show the [journey diagram and revenue snapshot](OpenGym-demo-visuals.pdf) on cue. The [December 13 CSV](revenue.csv) comes from [this read-only query](revenue.sql). It counts new agreements by start month. The schema has no order or payment ledger.
 
 ## From the map to the gym · 0:00–2:30
 
-### 0:00–0:35 · Host · Seat 5
+### 0:00–0:35 · Poetence · Host (Seat 5)
 
-*Show the team slide. Say your name in the opening line.*
+*Show the team slide, then switch to the user journey diagram.*
 
-I’m [name]. I’ll introduce OpenGym. Thierno will show discovery, Deb will explain our database, Daniel and Tamim will play a resident and a city employee, and Ayub will cover revenue.
+I’m Poetence. I’ll introduce OpenGym. Thierno will show discovery, Deb will explain our database, Daniel and Tamim will play a resident and a city employee, and Ayub will cover revenue.
 
 Imagine crossing Queens for a workout and finding a broken pull-up bar. We built OpenGym with React, FastAPI and PostgreSQL so residents can find free equipment and cities can respond to problems. Subscriptions and advertising fund the service.
 
@@ -86,7 +86,7 @@ Residents use OpenGym for free. The city’s $900 annual plan works out to $75 a
 
 We track agreements. Here’s when each one started in our sample data. The municipal plan began in January, and the ad campaign began in November. That’s one new agreement per service this year. We don’t record individual payments.
 
-### 6:10–6:40 · Host · Teamwork and extra credit
+### 6:10–6:40 · Poetence · Teamwork and extra credit
 
 *Show the merged GitHub PRs or a screenshot. Point to the team’s list of extra-credit candidates.*
 
@@ -94,7 +94,7 @@ We agreed on the database fields and API responses first, so we could build feat
 
 For extra-credit consideration, we’d like to show the interactive map, the Excel-compatible export alongside the live dashboard, and the safeguards that prevent two staff members from resolving the same report twice.
 
-### 6:40–7:00 · Host · Takeaway and close
+### 6:40–7:00 · Poetence · Takeaway and close
 
 *Leave the live app visible. Save the database inspection for questions.*
 
@@ -104,7 +104,7 @@ Our biggest lesson came from the equipment list. A gym and a bench can both exis
 
 ### SETUP · Before anyone speaks
 
-*Use one laptop and three tabs. The host is Seat 5. Italic lines are stage directions.*
+*Use one laptop and three tabs. Poetence hosts. Italic lines are stage directions.*
 
 Run bash rehearse.sh. Open Maya on Explore, Evan on Hunter’s Point Reviews and Sam on Queue. Prepare the team slide, both demo visuals, final ERD, SQL files and merged PRs. Run the inspection command printed at startup in a second terminal.
 
@@ -132,7 +132,7 @@ We lock the request row during the transaction. The first resolution commits. Th
 
 Our test calls submit_maintenance_request and resolve_maintenance_request in one transaction, forces a rollback, then checks that the new row is gone. We can rerun the tests with bash rehearse.sh --test on a separate database.
 
-### HOST · How do the changes reach another screen?
+### POETENCE · How do the changes reach another screen?
 
 *Keep the same gym open in two tabs. Let the instructor choose a new comment.*
 

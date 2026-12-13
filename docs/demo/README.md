@@ -1,5 +1,9 @@
 # Demo script
 
+**Poetence (Seat 5)** opens and closes the presentation.
+
+[Speaking script](presentation-script.md) · [Printable script](OpenGym-presentation-script.pdf) · [Journey diagram and revenue snapshot](OpenGym-demo-visuals.pdf)
+
 Follow the [seven-minute walkthrough](rehearsal.md) for setup, the speaking order and instructor checks.
 
 ## Seat 6 talking points

@@ -16,15 +16,15 @@ Use one laptop and three tabs for the live demo. Each computer running the launc
 
 | Time | Speaker | Show and say |
 | --- | --- | --- |
-| 0:00–0:35 | Seat 5 | A resident wants a free workout and needs to know which equipment is available. Parks staff need a way to follow up on broken equipment. |
+| 0:00–0:35 | Poetence (Seat 5) | Introduce the team, the broken pull-up bar problem, the tech stack and the two revenue streams. |
 | 0:35–1:00 | Thierno | Preview the two journeys. A visitor checks and reviews a gym. A resident reports a problem and sees the city's response. |
 | 1:00–1:40 | Deb | Point to the gym and equipment tables on the ERD. The same type can appear at different gyms. Quantity and condition depend on both IDs, which is why they belong in the junction table. |
 | 1:40–2:30 | Thierno | Search for Long Island City. Select Hunter's Point and show the pin, pull-up bars, quantities and accessibility. Open Reviews. |
 | 2:30–3:55 | Daniel | As Maya, post a short review. Switch to Evan so the audience sees it appear. Return to Maya, choose Report a problem, select the pull-up bars and describe a loose grip. Open My reports and note the new ID. |
 | 3:55–5:00 | Tamim | As Sam, find that same ID in Queue. Click Mark resolved and Confirm. Return to Maya's tab for the status and time. The original parallel-bar request should still be open. |
 | 5:00–6:10 | Ayub | Open Reports & revenue. The city's $900 annual plan equals $75 per month. The platform ad pays $125 per month. These are contract values. Choose Export for Excel to download the maintenance CSV and compare the one open and one resolved row with the UI. |
-| 6:10–6:40 | Seat 5 | Show potential extra credit already working, such as the interactive map and downloadable CSV. Let the instructor decide eligibility. |
-| 6:40–7:00 | Team | Leave the report visible and transition to verification. |
+| 6:10–6:40 | Poetence | Show the merged PRs. Highlight the interactive map, CSV export and protection against double resolution for extra-credit consideration. |
+| 6:40–7:00 | Poetence | Explain the gym and bench example, then invite the instructor to test the app. |
 
 ## Instructor checks
 

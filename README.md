@@ -16,7 +16,22 @@ bash rehearse.sh
 
 Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three tabs using the temporary password printed in the terminal. Use Hunter's Point for the demo. The launcher creates a new local PostgreSQL database, ignoring any configured database URL. Stop with Ctrl+C. Starting again resets the rehearsal.
 
-**[Seven-minute walkthrough and instructor checks](docs/demo/rehearsal.md)** · [Sample maintenance CSV](docs/demo/maintenance.csv)
+### Seven-minute presentation
+
+[Speaking script and instructor Q&A](docs/demo/presentation-script.md) · [Printable script](docs/demo/OpenGym-presentation-script.pdf) · [Demo visuals](docs/demo/OpenGym-demo-visuals.pdf) · [Setup and verification](docs/demo/rehearsal.md)
+
+| Time | Speaker | Part |
+| --- | --- | --- |
+| 0:00–0:35 | Poetence (Seat 5) | Introduce the team and OpenGym |
+| 0:35–1:00 | Thierno | Preview both user journeys |
+| 1:00–1:40 | Deb | Explain the final model and 2NF |
+| 1:40–2:30 | Thierno | Find Hunter’s Point and show equipment |
+| 2:30–3:55 | Daniel | Post a review and submit a maintenance report |
+| 3:55–5:00 | Tamim | Resolve the report and confirm Maya sees it |
+| 5:00–6:10 | Ayub | Show revenue and export maintenance counts |
+| 6:10–7:00 | Poetence | Cover teamwork, extra-credit candidates and the takeaway |
+
+[Sample maintenance CSV](docs/demo/maintenance.csv) · [Contract report](docs/demo/revenue.csv)
 
 Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles need a network connection.
 
@@ -89,7 +104,7 @@ Add your name beside your seat when you claim it. Each feature owner builds thei
 | 2. Gym discovery (Thierno Diallo) | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
 | (Daniel) 3. Resident reviews and reports | Own `web/src/features/resident/` and `api/resident/`. Build review posting, the public reviews list, maintenance report submission, and the resident's own request history. | Resident A posts a review and Resident B sees it. Resident A submits a report for equipment at the gym and later sees its updated status. |
 | (Tamim) 4. Staff queue and resolution | Own `web/src/features/staff/` and `api/staff/`. Show requests for the signed-in staff member's municipality and call Seat 1's procedure to resolve a request. | Staff resolves a local request. A request for another municipality never appears in the queue, and the API blocks an attempt to resolve it directly. |
-| 5. Sign-in, app setup, and demo environment | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
+| 5. Sign-in, app setup, and demo environment (Poetence) | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
 | 6. Reporting, revenue, and rehearsal (Ayub) | Own `web/src/features/reporting/`, `api/reporting/`, and `docs/demo/`. Build a staff report of request counts by gym and status, export it for Excel, and show a seeded subscription and sponsored ad. Own the speaking order, timing, and GitHub Classroom asset links. | The export matches the database after the live resolution. The team can explain both revenue streams and locate the slides, ERDs, SQL, and report in the course repo. |
 
 ### Run discovery alone with fixtures
@@ -119,11 +134,11 @@ The integrated entry points are `api/main.py` and `web/src/main.jsx`. The launch
 | 4 and 1 | `GET /api/staff/maintenance-requests`, `POST /api/staff/maintenance-requests/{request_id}/resolve` | GET returns an array using Seat 3's request fields. Resolve calls `CALL resolve_maintenance_request(request_id, municipality_id)` with the signed-in staff member's municipality and returns the updated request. Use `open` and `resolved` for demo request statuses. |
 | 6 | `GET /api/staff/reports/maintenance`, `GET /api/staff/reports/maintenance.csv`, `GET /api/staff/revenue`, `GET /api/staff/advertising`, `GET /api/ads/active` | Report rows contain `gym_id`, `gym_name`, `status`, and `request_count`. CSV uses the same rows as JSON. Staff revenue returns the municipality's plan, billing cycle, and price. Staff advertising returns platform-wide fees. Public ads return the partner name and image URL for active campaigns. |
 
-Seat 1 seeds two municipalities with gyms, valid equipment for each gym, two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. Use gym IDs `1` and `2` for the two municipalities. The team shares dummy credentials privately. Every developer runs their own local database. Seat 5 keeps one resettable demo database for rehearsal.
+Seat 1 seeds two municipalities with gyms, valid equipment for each gym, two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. Use gym IDs `1` and `2` for the two municipalities. The team shares dummy credentials privately. Every developer runs their own local database. Poetence keeps one resettable demo database for rehearsal.
 
 ### Merge and rehearse
 
-The rehearsal branch integrates the feature branches for a single local demo. Review the individual feature PRs before integrating changes into `main`. Use the [timed walkthrough](docs/demo/rehearsal.md) to practice the handoffs and verify the database. Keep standalone preview apps and development logins out of the live demo.
+The integrated demo runs from `main`. Use the [timed walkthrough](docs/demo/rehearsal.md) to practice the handoffs and verify the database. Keep standalone preview apps and development logins out of the live demo.
 
 Put the live demo URL, slides, final and mid-pitch ERDs, SQL migrations and procedure, and a sample report in the required GitHub Classroom repo or link them from its README. Confirm teammate and instructor access before the demo.
 
