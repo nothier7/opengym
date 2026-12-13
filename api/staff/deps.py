@@ -11,13 +11,19 @@ from .db import get_conn
 def get_current_user(conn: psycopg.Connection = Depends(get_conn)) -> dict:
     """TEMPORARY stand-in until Seat 5's auth lands.
 
-    Loads the user named by OPENGYM_DEV_USER_ID (default 3, the seeded staff
-    account for municipality 1). Seat 5: replace this with the real bearer-token
+    Loads the user named by OPENGYM_DEV_USER_ID, which only the dev launcher
+    sets (to 3, the seeded staff account for municipality 1). Without it every
+    request is refused, so mounting this router in a real app before auth is
+    wired fails closed instead of treating everyone as staff.
+    Seat 5: replace this with the real bearer-token
     dependency, or register it with
     ``app.dependency_overrides[get_current_user] = <real dependency>``.
     It must return a dict with ``user_id``, ``role`` and ``municipality_id``.
     """
-    user_id = int(os.environ.get("OPENGYM_DEV_USER_ID", "3"))
+    dev_user_id = os.environ.get("OPENGYM_DEV_USER_ID")
+    if not dev_user_id:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in.")
+    user_id = int(dev_user_id)
     user = conn.execute(
         "SELECT user_id, role, municipality_id FROM users WHERE user_id = %s",
         (user_id,),

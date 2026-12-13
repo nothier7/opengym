@@ -37,6 +37,6 @@ The tests resolve requests and reload `db/seeds/demo_seed.sql` before and after 
 
 ## Hand-off notes for Seat 5
 
-- `deps.get_current_user` is a temporary stand-in that loads user `OPENGYM_DEV_USER_ID` (default 3, the seeded staff account). Replace it with the real bearer-token dependency, or register yours with `app.dependency_overrides[get_current_user] = ...`. It must return `user_id`, `role`, and `municipality_id`.
+- `deps.get_current_user` is a temporary stand-in that loads user `OPENGYM_DEV_USER_ID`. Only `dev_app.py` sets it (to 3, the seeded staff account); anywhere else every staff request gets 401 until real auth is plugged in. Replace it with the real bearer-token dependency, or register yours with `app.dependency_overrides[get_current_user] = ...`. It must return `user_id`, `role`, and `municipality_id`.
 - `db.get_conn` can be swapped for a shared connection dependency that yields a psycopg connection with `dict_row`.
 - `dev_app.py` is a temporary launcher. Delete it after `app.include_router(api.staff.router)` is in the shared app.

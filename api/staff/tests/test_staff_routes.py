@@ -83,3 +83,11 @@ def test_residents_are_forbidden(client, sign_in_as, db):
     assert client.get(QUEUE).status_code == 403
     assert resolve(client, 1).status_code == 403
     assert request_row(db, 1) == ("open", None)
+
+
+def test_stand_in_auth_fails_closed_without_dev_user(client, monkeypatch):
+    # If the router is mounted without real auth and outside the dev launcher,
+    # nobody is treated as staff.
+    monkeypatch.delenv("OPENGYM_DEV_USER_ID", raising=False)
+    assert client.get(QUEUE).status_code == 401
+    assert resolve(client, 1).status_code == 401
