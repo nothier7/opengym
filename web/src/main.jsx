@@ -4,7 +4,7 @@ import { apiBase } from './apiBase.js';
 import { DiscoveryPage } from './features/discovery/DiscoveryPage.jsx';
 import { GymReviews, MyRequests, ReportProblemForm } from './features/resident/index.js';
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
-import { Reports } from './features/reporting/Reports.jsx';
+import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
 import { request, setSession } from './auth/session.js';
 import './shell.css';
@@ -56,7 +56,7 @@ function App() {
       setUser(account);
       location.hash = account.role === 'staff' ? '/queue' : (page === 'login' ? returnTo : route);
     }} />;
-  } else if (page === 'revenue' && staff) content = <Reports />;
+  } else if (page === 'revenue' && staff) content = <ReportingPage />;
   else if (page === 'reports' && resident) {
     content = <main className="og-res-page"><MyRequests gymHref={gymHref} /></main>;
   } else if (page === 'gyms' && gymId && (action === 'reviews' || (resident && action === 'report'))) {

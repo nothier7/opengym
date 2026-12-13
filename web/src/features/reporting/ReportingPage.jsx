@@ -24,8 +24,16 @@ export function ReportingPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
+    let timer;
+    async function refresh() {
+      await load(controller.signal);
+      if (!controller.signal.aborted) timer = setTimeout(refresh, 3000);
+    }
+    refresh();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [load]);
 
   async function exportCsv() {
@@ -43,6 +51,9 @@ export function ReportingPage() {
     }
   }
 
+  const plan = data?.revenue;
+  const monthly = plan ? plan.price / (plan.billing_cycle === 'annual' ? 12 : 1) : 0;
+  const advertising = data?.ads.reduce((total, ad) => total + Number(ad.monthly_fee), 0);
   return (
     <main className="reporting">
       <header>
@@ -53,6 +64,25 @@ export function ReportingPage() {
       {!data && !error && <p>Loading…</p>}
       {data && (
         <>
+          <section className="revenue-summary">
+            <p className="note">Monthly value of active contracts. OpenGym does not track payments.</p>
+            <div className="og-streams">
+              <div>
+                <h2>Municipal subscription</h2>
+                <strong>{money.format(monthly)}<small> / month</small></strong>
+                {plan ? <p>{plan.plan_name} · {money.format(plan.price)} {plan.billing_cycle}</p>
+                  : <p>No active subscription.</p>}
+              </div>
+              <div>
+                <h2>Platform advertising</h2>
+                <strong>{money.format(advertising)}<small> / month</small></strong>
+                {data.ads.length === 0 && <p>No active campaigns.</p>}
+                {data.ads.map((ad, index) => (
+                  <p key={index}>{ad.partner_name} · {money.format(ad.monthly_fee)} monthly</p>
+                ))}
+              </div>
+            </div>
+          </section>
           <section>
             <div className="section-head">
               <h2>Maintenance requests by gym</h2>
@@ -64,40 +94,19 @@ export function ReportingPage() {
             ) : (
               <table>
                 <thead>
-                  <tr><th>Gym</th><th>Status</th><th className="count">Requests</th></tr>
+                  <tr><th>Gym</th><th>Status</th><th className="request-total">Requests</th></tr>
                 </thead>
                 <tbody>
                   {data.report.map((row) => (
                     <tr key={`${row.gym_id}-${row.status}`}>
                       <td>{row.gym_name}</td>
-                      <td>{row.status}</td>
-                      <td className="count">{row.request_count}</td>
+                      <td><span className={'status-badge status-' + row.status}>{row.status}</span></td>
+                      <td className="request-total">{row.request_count}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          </section>
-          <section>
-            <h2>Municipal subscription</h2>
-            {data.revenue ? (
-              <p>
-                <strong>{data.revenue.plan_name}</strong> plan, {money.format(data.revenue.price)}{' '}
-                billed {data.revenue.billing_cycle === 'annual' ? 'annually' : 'monthly'}
-              </p>
-            ) : (
-              <p>No active subscription.</p>
-            )}
-          </section>
-          <section>
-            <h2>Sponsored</h2>
-            {data.ads.length === 0 && <p>No active ads.</p>}
-            {data.ads.map((ad) => (
-              <figure key={ad.image_url}>
-                <img src={ad.image_url} alt={`Ad for ${ad.partner_name}`} />
-                <figcaption>Sponsored by {ad.partner_name}</figcaption>
-              </figure>
-            ))}
           </section>
         </>
       )}

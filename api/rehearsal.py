@@ -37,7 +37,7 @@ def main():
         if "--test" in sys.argv:
             os.environ["TEST_DATABASE_URL"] = url
             seed(url, secrets.token_hex())
-            for suite in ("api/tests", "api/resident/tests", "api/staff/tests"):
+            for suite in ("api/tests", "api/resident/tests", "api/staff/tests", "api/reporting/tests"):
                 subprocess.run([sys.executable, "-m", "pytest", "-q", suite], check=True)
             return
         password = os.environ.get("OPENGYM_DEMO_PASSWORD") or secrets.token_urlsafe(9)

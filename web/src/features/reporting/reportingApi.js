@@ -1,6 +1,6 @@
 import demo from './demoData.json';
 
-const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+import { apiBase } from '../../apiBase.js';
 export const usesDemoData = !apiBase;
 
 // Seat 5: call setAuthToken after sign-in so staff requests carry the bearer token.
@@ -36,7 +36,7 @@ export async function getRevenue(signal) {
 }
 
 export async function getActiveAds(signal) {
-  return usesDemoData ? demo.ads : json('/api/ads/active', signal);
+  return usesDemoData ? demo.ads : json('/api/staff/advertising', signal);
 }
 
 // Fetched as a blob because a plain link cannot send the bearer token.

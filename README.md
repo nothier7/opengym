@@ -18,7 +18,7 @@ Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three t
 
 **[Seven-minute walkthrough and instructor checks](docs/demo/rehearsal.md)** · [Sample maintenance CSV](docs/demo/maintenance.csv)
 
-Run `bash rehearse.sh --test` for the SQL, resident, staff and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles need a network connection.
+Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles need a network connection.
 
 ## Final data model
 

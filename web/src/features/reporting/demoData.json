@@ -4,6 +4,6 @@
   ],
   "revenue": { "plan_name": "Community", "billing_cycle": "annual", "price": 900, "start_date": "2026-01-01", "end_date": "2026-12-31" },
   "ads": [
-    { "partner_name": "Hudson Cycle & Repair", "image_url": "https://placehold.co/1200x400/png?text=Hudson+Cycle+%26+Repair" }
+    { "monthly_fee": 125, "partner_name": "Hudson Cycle & Repair", "image_url": "https://placehold.co/1200x400/png?text=Hudson+Cycle+%26+Repair" }
   ]
 }

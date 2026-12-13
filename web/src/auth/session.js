@@ -1,3 +1,4 @@
+import { setAuthToken as reportingToken } from '../features/reporting/reportingApi.js';
 import { apiBase } from '../apiBase.js';
 import { setAuthToken as residentToken } from '../features/resident/api.js';
 import { setAuthToken as staffToken } from '../features/staff/staffApi.js';
@@ -5,6 +6,7 @@ import { setAuthToken as staffToken } from '../features/staff/staffApi.js';
 export function setSession(token) {
   residentToken(token);
   staffToken(token);
+  reportingToken(token);
   if (token) sessionStorage.setItem('og.session', token);
   else sessionStorage.removeItem('og.session');
 }
@@ -19,7 +21,6 @@ export async function request(path, body) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (path === '/staff/revenue' && response.status === 404) return null;
   if (!response.ok) {
     if (response.status === 401 && !body) {
       setSession(null);
@@ -27,5 +28,5 @@ export async function request(path, body) {
     }
     throw new Error(response.status === 401 ? 'Check your email and password.' : 'Unable to load data. Try again.');
   }
-  return path.endsWith('.csv') ? response.blob() : response.json();
+  return response.json();
 }

@@ -14,17 +14,7 @@
 .og-login form, .og-login label { display: grid; gap: 8px; font-weight: 600; }
 .og-login form { gap: 20px; }
 .og-login input, .og-login select { width: 100%; min-height: 44px; background: white; font: inherit; font-weight: 400; color: inherit; border: 1px solid #8195a2; border-radius: 8px; padding: 8px; }
-.og-login [role=alert], .og-report [role=alert] { color: var(--accent); }
-.og-report .staff-panel + .staff-panel { margin-top: 20px; }
-.og-report h2 { font-size: 1.12rem; }
-.og-streams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
-.og-streams div { padding: 22px; border-top: 1px solid var(--line); }
-.og-streams strong { display: block; color: var(--accent); font-size: 2rem; margin: 8px 0; font-variant-numeric: tabular-nums; }
-.og-streams small, .og-streams p { font-size: .92rem; color: var(--muted); }
-.og-report table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
-.og-report th, .og-report td { padding: 12px clamp(6px, 2vw, 22px); border-bottom: 1px solid var(--line); }
-.og-report th { background: #f8fafb; color: var(--muted); }
-.og-report :is(th,td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.og-login [role=alert] { color: var(--accent); }
 @media (min-width: 701px) {
   .discovery-panel { max-height: max(540px, calc(100svh - 132px)); overflow-y: auto; }
   .equipment li { display: flex; justify-content: space-between; gap: 12px; }
