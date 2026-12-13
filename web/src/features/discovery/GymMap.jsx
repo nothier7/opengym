@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { waypoint } from './waypoint.js';
 
 const cityCenter = [40.79, -73.95];
 
@@ -39,25 +40,25 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
     const group = L.layerGroup().addTo(map.current);
     const activeMarkers = new Map();
 
-    for (const gym of gyms) {
+    gyms.forEach((gym, index) => {
       const coordinates = coordinatesFor(gym);
-      if (!coordinates) continue;
+      if (!coordinates) return;
       const hasRating = gym.review_count > 0 && gym.average_rating != null;
       const markerLabel = document.createElement('span');
-      markerLabel.textContent = hasRating ? Number(gym.average_rating).toFixed(1) : '—';
-      const icon = L.divIcon({ className: 'gym-marker', html: markerLabel, iconSize: [36, 36] });
+      markerLabel.textContent = waypoint(index);
+      const icon = L.divIcon({ className: 'gym-marker', html: markerLabel, iconSize: [34, 34] });
       const label = document.createElement('span');
       const rating = hasRating
         ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 from ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
         : 'No reviews yet';
-      label.textContent = `${gym.name} · ${rating}`;
+      label.textContent = `${waypoint(index)} · ${gym.name} · ${rating}`;
       const marker = L.marker(coordinates, { icon, title: gym.name, alt: gym.name })
         .bindTooltip(label)
         .on('click', () => onSelect(gym.gym_id))
         .addTo(group);
       marker.getElement()?.setAttribute('aria-label', `${gym.name} · ${rating}`);
       activeMarkers.set(gym.gym_id, marker);
-    }
+    });
 
     markers.current = activeMarkers;
     return () => {
@@ -80,7 +81,7 @@ export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
   useEffect(() => {
     if (!origin) return undefined;
     const dot = L.circleMarker([origin.lat, origin.lng], {
-      radius: 8, color: '#ffffff', weight: 3, fillColor: '#12638b', fillOpacity: 1,
+      radius: 8, color: '#ffffff', weight: 3, fillColor: '#2a5d78', fillOpacity: 1,
     }).bindTooltip('You are here').addTo(map.current);
     return () => dot.remove();
   }, [origin]);

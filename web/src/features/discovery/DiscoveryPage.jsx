@@ -4,8 +4,25 @@ import { listSponsoredAds } from './ads.js';
 import { GymMap } from './GymMap.jsx';
 import './discovery.css';
 import { hideOnError } from '../../photos.jsx';
+import { waypoint } from './waypoint.js';
 
-function GymDetails({ gymId, canReport }) {
+const CONDITIONS = ['good', 'fair', 'poor'];
+
+function conditionKey(item) {
+  if (item.quantity === 0) return 'out';
+  const status = (item.condition_status || '').trim().toLowerCase();
+  return CONDITIONS.includes(status) ? status : undefined;
+}
+
+const hasRating = (gym) => gym.review_count > 0 && gym.average_rating != null;
+const reviewCount = (gym) => `${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`;
+// Compact on screen, spelled out for screen readers.
+const shortRating = (gym) => (hasRating(gym)
+  ? `★ ${Number(gym.average_rating).toFixed(1)} · ${reviewCount(gym)}` : 'No reviews yet');
+const fullRating = (gym) => (hasRating(gym)
+  ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 · ${reviewCount(gym)}` : 'No reviews yet');
+
+function GymDetails({ gymId, canReport, label, summary }) {
   const [gym, setGym] = useState(null);
   const [error, setError] = useState(false);
 
@@ -24,6 +41,11 @@ function GymDetails({ gymId, canReport }) {
 
   return (
     <>
+      <p className="details-band">
+        <span>Waypoint {label}</span>
+        {summary && <><span aria-hidden="true">{shortRating(summary)}</span>
+          <span className="visually-hidden">{fullRating(summary)}</span></>}
+      </p>
       <h2>{gym.name}</h2>
       <p className="muted">{gym.address}</p>
       {gym.photo_url && <img className="gym-photo" src={gym.photo_url} alt={'Photo of ' + gym.name}
@@ -36,9 +58,10 @@ function GymDetails({ gymId, canReport }) {
       {gym.equipment.length ? (
         <ul className="equipment">
           {gym.equipment.map((item) => (
-            <li key={item.equipment_type_id}>
-              <strong>{item.name} × {item.quantity}</strong>
-              <span>{item.quantity === 0 ? 'Out of service' : item.condition_status || 'Condition unlisted'}</span>
+            <li key={item.equipment_type_id} data-condition={conditionKey(item)}>
+              <span className="qty">{item.quantity}</span>
+              <strong>{item.name}</strong>
+              <span className="condition">{item.quantity === 0 ? 'Out of service' : item.condition_status || 'Condition unlisted'}</span>
             </li>
           ))}
         </ul>
@@ -165,6 +188,7 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
 
   const activeId = visibleGyms.find((gym) => gym.gym_id === selectedId)?.gym_id
     ?? visibleGyms[0]?.gym_id;
+  const activeIndex = visibleGyms.findIndex((gym) => gym.gym_id === activeId);
 
   return (
     <>
@@ -177,7 +201,8 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
         <div className="explorer">
           <div className="discovery-panel">
             <section className="intro" aria-labelledby="discovery-title">
-              <h1 id="discovery-title">Find an outdoor gym</h1>
+              <p className="eyebrow">Field log · Free outdoor gyms</p>
+              <h1 id="discovery-title">Find an <em>outdoor gym</em></h1>
               <label htmlFor="gym-search">Gym or neighborhood</label>
               <input id="gym-search" name="gym-search" type="search" autoComplete="off"
                 placeholder={usesDemoData ? "Try Harlem…" : "Try Long Island City…"} value={query}
@@ -212,16 +237,16 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
                   : 'No gyms match your search.'}
               </p>}
               <ul className="gym-list">
-                {visibleGyms.map((gym) => (
+                {visibleGyms.map((gym, index) => (
                   <li key={gym.gym_id}>
                     <button type="button" aria-pressed={activeId === gym.gym_id}
                       onClick={() => setSelectedId(gym.gym_id)}>
+                      <span className="waypoint" aria-hidden="true">{waypoint(index)}</span>
                       <strong>{gym.name}</strong>
                       <span>{gym.address}</span>
                       <span className="gym-rating">
-                        {gym.review_count > 0 && gym.average_rating != null
-                          ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 · ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
-                          : 'No reviews yet'}
+                        <span aria-hidden="true">{shortRating(gym)}</span>
+                        <span className="visually-hidden">{fullRating(gym)}</span>
                       </span>
                       {gym.distance_km != null && <span className="distance">{miles(gym.distance_km)}</span>}
                     </button>
@@ -231,7 +256,8 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
             </section>
             {activeId != null && (
               <section className="details" aria-label="Selected gym details" aria-live="polite">
-                <GymDetails canReport={canReport} key={activeId} gymId={activeId} />
+                <GymDetails canReport={canReport} key={activeId} gymId={activeId}
+                  label={waypoint(activeIndex)} summary={visibleGyms[activeIndex]} />
               </section>
             )}
           </div>
