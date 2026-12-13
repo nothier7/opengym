@@ -1,0 +1,14 @@
+body { margin: 0; background: #eef1f3; color: #121d26; font-family: "Avenir Next", "Segoe UI", sans-serif; }
+.reporting { max-width: 760px; margin: auto; padding: 24px 16px; }
+.reporting header, .reporting .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.reporting h1 { margin: 0; margin-right: auto; }
+.reporting h2 { margin: 0 auto 0 0; font-size: 1.05rem; }
+.reporting section { margin-top: 16px; padding: 18px; background: #fff; border: 1px solid #d6dfe4; border-radius: 12px; }
+.reporting button { padding: 8px 14px; border: 1px solid #ad3b13; border-radius: 8px; background: #fff0e7; font: inherit; cursor: pointer; }
+.reporting table { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.reporting th, .reporting td { padding: 8px 6px; border-bottom: 1px solid #d6dfe4; text-align: left; }
+.reporting .count { text-align: right; }
+.reporting figure { margin: 12px 0 0; }
+.reporting img { width: 100%; border-radius: 8px; }
+.reporting .note, .reporting figcaption { color: #52616d; font-size: 0.85rem; }
+.reporting .error { color: #9b1c1c; }
