@@ -9,7 +9,7 @@ export function setSession(token) {
 // a previous account must never sign out a user who has since signed in.
 export async function apiFetch(path, options = {}) {
   const headers = new Headers(options.headers);
-  const token = path === '/api/auth/login' ? null : sessionStorage.getItem('og.session');
+  const token = path.startsWith('/api/auth/') ? null : sessionStorage.getItem('og.session');
   if (token) headers.set('Authorization', 'Bearer ' + token);
   const response = await fetch(apiBase + path, { ...options, headers });
   if (response.status === 401 && token && sessionStorage.getItem('og.session') === token) {
@@ -26,7 +26,10 @@ export async function request(path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
-    throw new Error(response.status === 401 ? 'Check your email and password.' : 'Unable to load data. Try again.');
+    const error = new Error(response.status === 401 ? 'Check your email and password.' : 'Unable to load data. Try again.');
+    error.status = response.status;
+    error.detail = (await response.json().catch(() => ({}))).detail;
+    throw error;
   }
   return response.json();
 }

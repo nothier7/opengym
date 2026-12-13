@@ -44,6 +44,10 @@ class StaffGym(BaseModel):
     gym_id: int
     name: str
     address: str
+    latitude: float
+    longitude: float
+    accessibility_info: str
+    photo_url: str | None
     equipment: list[InventoryItem]
 
 
@@ -100,7 +104,8 @@ def list_staff_gyms(
     """Gyms in the staff member's municipality, each with its inventory."""
     params = {"municipality_id": staff["municipality_id"]}
     gyms = conn.execute(
-        """SELECT gym_id, name, address FROM gyms
+        """SELECT gym_id, name, address, latitude, longitude, accessibility_info, photo_url
+             FROM gyms
             WHERE municipality_id = %(municipality_id)s ORDER BY name, gym_id""",
         params,
     ).fetchall()

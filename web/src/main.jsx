@@ -5,12 +5,16 @@ import { DiscoveryPage } from './features/discovery/DiscoveryPage.jsx';
 import { GymReviews, MyRequests, ReportProblemForm } from './features/resident/index.js';
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
 import { StaffEquipmentPage } from './features/staff/StaffEquipmentPage.jsx';
+import { StaffListingsPage } from './features/staff/StaffListingsPage.jsx';
 import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
+import { Signup } from './auth/Signup.jsx';
 import { request, setSession } from './auth/session.js';
 import './shell.css';
 
 const readOnly = import.meta.env.VITE_PREVIEW === '1';
+const STAFF_PAGES = ['/queue', '/equipment', '/listings', '/revenue'];
+const AUTH_PAGES = ['/login', '/signup'];
 
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || '/');
@@ -45,6 +49,7 @@ function App() {
   const [, page, id, action] = route.split('/');
   const gymId = Number(id);
   const gymHref = (gym) => '#/gyms/' + gym;
+  const authPage = AUTH_PAGES.includes('/' + page);
   const header = <header className="site-header">
     <a href="#/" className="wordmark" translate="no">Open<span>Gym</span></a>
     <nav aria-label="Main">
@@ -53,28 +58,33 @@ function App() {
       {staff && <>
         <a href="#/queue" aria-current={page === 'queue' ? 'page' : undefined}>Queue</a>
         <a href="#/equipment" aria-current={page === 'equipment' ? 'page' : undefined}>Equipment</a>
+        <a href="#/listings" aria-current={page === 'listings' ? 'page' : undefined}>Listings</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
       {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
         {user.first_name} · Sign out
-      </button> : <a href="#/login" onClick={() => setReturnTo(page === 'login' ? '/' : route)}>Sign in</a>}
+      </button> : <a href="#/login" onClick={() => { if (!authPage) setReturnTo(route); }}>Sign in</a>}
     </nav>
   </header>;
 
   if (page === 'queue' && staff) return <StaffQueuePage header={header} />;
   if (page === 'equipment' && staff) return <StaffEquipmentPage header={header} />;
+  if (page === 'listings' && staff) return <StaffListingsPage header={header} />;
   let content;
-  const staffOnly = page === 'queue' || page === 'equipment' || page === 'revenue';
+  const staffOnly = STAFF_PAGES.includes('/' + page);
   const residentOnly = page === 'reports' || action === 'report';
-  if (!readOnly && !user && (page === 'login' || residentOnly || staffOnly)) {
-    content = <Login onLogin={(account) => {
+  if (!readOnly && !user && (authPage || residentOnly || staffOnly)) {
+    const signedIn = (account) => {
       setUser(account);
-      const target = page === 'login' ? returnTo : route;
-      const staffPage = ['/queue', '/equipment', '/revenue'].includes(target);
+      const target = authPage ? returnTo : route;
+      const staffPage = STAFF_PAGES.includes(target);
       if (account.role === 'staff') location.hash = staffPage ? target : '/queue';
-      else location.hash = staffPage || target === '/login' ? '/' : target;
+      else location.hash = staffPage || AUTH_PAGES.includes(target) ? '/' : target;
       setReturnTo('/');
-    }} />;
+    };
+    // A new account is always a resident, so it returns to where the visitor was.
+    content = page === 'signup' ? <Signup onLogin={signedIn} /> :
+      <Login onLogin={signedIn} onCreateAccount={() => { if (!authPage) setReturnTo(route); }} />;
   } else if ((staffOnly && !staff) || (residentOnly && !resident)) {
     content = <main className="og-login og-res-panel">
       <h1>{readOnly ? 'Read-only preview' : staffOnly ? 'Staff access only' : 'Resident access only'}</h1>
