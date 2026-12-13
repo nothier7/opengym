@@ -7,4 +7,6 @@ __pycache__/
 venv/
 node_modules/
 dist/
+dist-supabase/
+dist-live/
 .DS_Store

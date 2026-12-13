@@ -37,6 +37,12 @@ def test_rehearsal(monkeypatch):
                                                 "password": "wrong"}).status_code == 401
     maya, evan, sam = map(sign_in, ("maya.brooks", "evan.reed", "sam.patel"))
     assert client.get("/api/me", headers=sam).json()["role"] == "staff"
+    assert client.get(queue, headers=maya).status_code == 403
+    assert client.get("/api/me/maintenance-requests", headers=sam).status_code == 403
+    assert client.post("/api/gyms/1/reviews", headers=sam, json={"rating": 4}).status_code == 403
+    assert client.post("/api/maintenance-requests", headers=sam, json={
+        "gym_id": 1, "equipment_type_id": 1, "description": "Issue"
+    }).status_code == 403
     assert len(client.get("/api/gyms").json()) == 2
     assert len(client.get("/api/gyms/1").json()["equipment"]) == 3
     assert client.get("/api/gyms/999").status_code == 404

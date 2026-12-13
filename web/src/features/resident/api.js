@@ -4,10 +4,7 @@
 // sample data in fixtures.js, and writes stay in memory until reload. Set
 // VITE_API_BASE_URL (e.g. in web/.env.local) to use the real API.
 //
-// Auth: until Seat 5's sign-in lands, authHeaders() sends the token set with
-// setAuthToken() (or stored in localStorage), and in dev builds an
-// X-Dev-User-Id test user. Seat 5 can call setAuthToken() after sign-in.
-
+import { apiFetch } from '../../auth/session.js';
 import { ApiError } from "./errors.js";
 import * as fixtures from "./fixtures.js";
 
@@ -17,18 +14,10 @@ import { apiBase as API_URL } from '../../apiBase.js';
 export const usesDemoData = !API_URL;
 const USE_FIXTURES = usesDemoData;
 
-let authToken = null;
-export function setAuthToken(token) {
-  authToken = token;
-}
-
-export function authHeaders() {
-  const headers = {};
-  const token = authToken ?? (import.meta.env.DEV ? safeGet("opengym_token") : null);
-  if (token) headers.Authorization = `Bearer ${token}`;
+function authHeaders() {
+  if (!import.meta.env.DEV) return {};
   const devUser = safeGet("opengym_dev_user_id");
-  if (import.meta.env.DEV && devUser) headers["X-Dev-User-Id"] = devUser;
-  return headers;
+  return devUser ? { "X-Dev-User-Id": devUser } : {};
 }
 
 function safeGet(key) {
@@ -40,7 +29,7 @@ function safeGet(key) {
 }
 
 async function request(path, { method = "GET", body } = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(path, {
     method,
     headers: {
       ...(body ? { "Content-Type": "application/json" } : {}),
