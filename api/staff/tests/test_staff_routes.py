@@ -11,8 +11,13 @@ CONTRACT_FIELDS = {
 }
 
 
-def resolve(client, request_id):
-    return client.post(f"{QUEUE}/{request_id}/resolve")
+def resolve(client, request_id, condition_status=None):
+    if condition_status is None:
+        return client.post(f"{QUEUE}/{request_id}/resolve")
+    return client.post(
+        f"{QUEUE}/{request_id}/resolve",
+        json={"condition_status": condition_status},
+    )
 
 
 def request_row(db, request_id):
@@ -55,15 +60,47 @@ def test_resolve_own_request(client, db):
     assert [(r["request_id"], r["status"]) for r in queue] == [(1, "resolved")]
 
 
+def test_resolve_can_update_equipment_condition(client, db):
+    before = db.execute(
+        "SELECT updated_at FROM gym_equipment WHERE gym_id = 1 AND equipment_type_id = 2"
+    ).fetchone()[0]
+
+    response = resolve(client, 1, "good")
+
+    assert response.status_code == 200
+    assert response.json()["condition_status"] == "good"
+    inventory = db.execute(
+        "SELECT condition_status, updated_at FROM gym_equipment "
+        "WHERE gym_id = 1 AND equipment_type_id = 2"
+    ).fetchone()
+    assert inventory[0] == "good"
+    assert inventory[1] > before
+    assert request_row(db, 1)[0] == "resolved"
+
+
+def test_invalid_resolution_condition_does_not_resolve(client, db):
+    response = client.post(
+        f"{QUEUE}/1/resolve", json={"condition_status": "broken-ish"}
+    )
+    assert response.status_code == 422
+    assert request_row(db, 1) == ("open", None)
+    assert db.execute(
+        "SELECT condition_status FROM gym_equipment WHERE gym_id = 1 AND equipment_type_id = 2"
+    ).fetchone()[0] == "fair"
+
+
 def test_resolving_twice_conflicts(client):
     assert resolve(client, 1).status_code == 200
     assert resolve(client, 1).status_code == 409
 
 
 def test_other_municipality_request_is_hidden_and_unchanged(client, db):
-    response = resolve(client, 2)
+    response = resolve(client, 2, "poor")
     assert response.status_code == 404
     assert request_row(db, 2) == ("open", None)
+    assert db.execute(
+        "SELECT condition_status FROM gym_equipment WHERE gym_id = 2 AND equipment_type_id = 1"
+    ).fetchone()[0] == "good"
 
 
 def test_other_municipality_resolved_request_is_still_404(client, sign_in_as):

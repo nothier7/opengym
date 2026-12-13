@@ -8,7 +8,17 @@ COLUMNS = "gym_id, name, address, latitude, longitude"
 
 @router.get("")
 def gyms(conn=Depends(get_conn)):
-    return conn.execute(f"SELECT {COLUMNS} FROM gyms ORDER BY name, gym_id").fetchall()
+    return conn.execute(
+        """
+        SELECT g.gym_id, g.name, g.address, g.latitude, g.longitude,
+               ROUND(AVG(r.rating)::numeric, 1)::float8 AS average_rating,
+               COUNT(r.review_id)::integer AS review_count
+          FROM gyms AS g
+          LEFT JOIN reviews AS r ON r.gym_id = g.gym_id
+         GROUP BY g.gym_id, g.name, g.address, g.latitude, g.longitude
+         ORDER BY g.name, g.gym_id
+        """
+    ).fetchall()
 
 
 @router.get("/{gym_id}")

@@ -75,6 +75,30 @@ button { touch-action: manipulation; }
 .intro, .locations, .details { padding: 20px 22px; }
 .intro { background: #f8fafb; }
 .locations, .details { border-top: 1px solid var(--line); }
+.sponsored-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  background: #fffaf5;
+}
+.sponsored-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sponsored-card img {
+  display: block;
+  width: 100%;
+  max-height: 130px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.sponsored-name { font-weight: 700; }
+.sponsored-error { padding: 12px 22px; color: var(--muted); font-size: 0.85rem; }
 
 h1 {
   font-size: clamp(1.8rem, 2.8vw, 2.6rem);
@@ -134,6 +158,7 @@ h1 {
   color: var(--muted);
   font-size: 0.85rem;
 }
+.gym-list button .gym-rating { color: #68351e; font-weight: 650; }
 
 .gym-map {
   min-height: min(620px, 72svh);
@@ -142,10 +167,16 @@ h1 {
 }
 
 .gym-marker {
+  display: grid;
+  place-items: center;
   background: #263d4a;
   border: 3px solid white;
   border-radius: 50%;
   box-shadow: 0 0 0 1px #14232d;
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 
 .gym-marker-selected {
@@ -166,7 +197,7 @@ h1 {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
-  .intro, .locations, .details { padding: 15px 16px; }
+  .intro, .locations, .details, .sponsored-card { padding-left: 16px; padding-right: 16px; }
 }
 
 .gym-photo { display: block; width: 100%; max-height: 220px; margin: 10px 0 4px; border-radius: 8px; object-fit: cover; }

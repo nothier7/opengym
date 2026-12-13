@@ -5,6 +5,8 @@
     "address": "Central Harlem, Manhattan",
     "latitude": 40.811,
     "longitude": -73.948,
+    "average_rating": 4.0,
+    "review_count": 1,
     "accessibility_info": "Sample listing with a step-free entrance and paved paths.",
     "equipment": [
       {
@@ -33,6 +35,8 @@
     "address": "Astoria, Queens",
     "latitude": 40.775,
     "longitude": -73.925,
+    "average_rating": 3.0,
+    "review_count": 1,
     "accessibility_info": null,
     "equipment": [
       {

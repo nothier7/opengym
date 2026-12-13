@@ -5,6 +5,7 @@ import './staff.css';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const formatDate = (value) => dateFormat.format(new Date(value));
+const CONDITIONS = ['good', 'fair', 'poor'];
 
 function errorMessage(error) {
   if (error.status === 403) return 'Only municipal staff can resolve requests.';
@@ -15,6 +16,9 @@ function errorMessage(error) {
 
 function RequestCard({ request, onResolved, onStale }) {
   const [confirming, setConfirming] = useState(false);
+  const [condition, setCondition] = useState(
+    CONDITIONS.includes(request.condition_status) ? request.condition_status : 'fair',
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const isOpen = request.status === 'open';
@@ -23,7 +27,7 @@ function RequestCard({ request, onResolved, onStale }) {
     setPending(true);
     setError(null);
     try {
-      onResolved(await resolveStaffRequest(request.request_id));
+      onResolved(await resolveStaffRequest(request.request_id, condition));
     } catch (failure) {
       setConfirming(false);
       // 404/409 mean the server's view changed: reload so the queue matches it,
@@ -56,7 +60,15 @@ function RequestCard({ request, onResolved, onStale }) {
         <div className="request-actions">
           {confirming ? (
             <>
-              <span>Mark this request resolved? Residents will see the new status.</span>
+              <label className="resolution-condition">
+                Equipment condition after repair
+                <select value={condition} onChange={(event) => setCondition(event.target.value)}>
+                  {CONDITIONS.map((value) => (
+                    <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>
+                  ))}
+                </select>
+              </label>
+              <span>Resolve the request and save this equipment condition.</span>
               <button type="button" className="button-primary" onClick={resolve} disabled={pending}>
                 {pending ? 'Resolving…' : 'Confirm'}
               </button>
@@ -107,7 +119,9 @@ export function StaffQueuePage({ header }) {
   function handleResolved(updated) {
     setReloadKey((key) => key + 1);
     setRequests((rows) => rows.map((row) => (row.request_id === updated.request_id ? updated : row)));
-    setNotice(`Request #${updated.request_id} marked resolved. It’s now under Resolved.`);
+    setNotice(
+      `Request #${updated.request_id} resolved. Equipment condition: ${updated.condition_status}.`,
+    );
   }
 
   function handleStale(message) {

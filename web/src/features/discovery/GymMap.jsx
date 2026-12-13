@@ -42,14 +42,20 @@ export function GymMap({ gyms, selectedId, onSelect }) {
     for (const gym of gyms) {
       const coordinates = coordinatesFor(gym);
       if (!coordinates) continue;
-      const icon = L.divIcon({ className: 'gym-marker', iconSize: [22, 22] });
+      const hasRating = gym.review_count > 0 && gym.average_rating != null;
+      const markerLabel = document.createElement('span');
+      markerLabel.textContent = hasRating ? Number(gym.average_rating).toFixed(1) : '—';
+      const icon = L.divIcon({ className: 'gym-marker', html: markerLabel, iconSize: [36, 36] });
       const label = document.createElement('span');
-      label.textContent = gym.name;
+      const rating = hasRating
+        ? `Average rating ${Number(gym.average_rating).toFixed(1)} out of 5 from ${gym.review_count} ${gym.review_count === 1 ? 'review' : 'reviews'}`
+        : 'No reviews yet';
+      label.textContent = `${gym.name} · ${rating}`;
       const marker = L.marker(coordinates, { icon, title: gym.name, alt: gym.name })
         .bindTooltip(label)
         .on('click', () => onSelect(gym.gym_id))
         .addTo(group);
-      marker.getElement()?.setAttribute('aria-label', gym.name);
+      marker.getElement()?.setAttribute('aria-label', `${gym.name} · ${rating}`);
       activeMarkers.set(gym.gym_id, marker);
     }
 
