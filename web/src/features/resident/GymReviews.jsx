@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { getGym, getReviews, postReview } from "./api.js";
 import { formatDate, useLoad } from "./useLoad.js";
+import { PhotoPreview, hideOnError } from "../../photos.jsx";
 import "../discovery/discovery.css";
 import "./resident.css";
 
@@ -72,6 +73,13 @@ export default function GymReviews({ gymId, canPost = true }) {
                 <Stars value={r.rating} />
               </div>
               {r.comment && <p className="og-res-body">{r.comment}</p>}
+              {r.photo_url && (
+                <a className="og-res-photo" data-photo href={r.photo_url}
+                  target="_blank" rel="noopener noreferrer">
+                  <img src={r.photo_url} alt={`Photo from ${name}’s review (opens in a new tab)`} loading="lazy"
+                    referrerPolicy="no-referrer" onError={hideOnError} />
+                </a>
+              )}
             </li>
           );
         })}
@@ -84,6 +92,7 @@ function ReviewForm({ gymId, onCreated }) {
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
+  const [photo, setPhoto] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [posted, setPosted] = useState(false);
@@ -98,9 +107,10 @@ function ReviewForm({ gymId, onCreated }) {
     setSaving(true);
     setError(null);
     try {
-      onCreated(await postReview(gymId, { rating, comment }));
+      onCreated(await postReview(gymId, { rating, comment, photo_url: photo.trim() || null }));
       setRating(0);
       setComment("");
+      setPhoto("");
       setPosted(true);
     } catch (e) {
       setError(e.message);
@@ -146,6 +156,22 @@ function ReviewForm({ gymId, onCreated }) {
           />
           <span className="og-res-hint"><span /> <span>{comment.length}/1000</span></span>
         </label>
+        <div className="og-res-field">
+          <label className="og-res-label" htmlFor="og-review-photo">Photo link (optional)</label>
+          <input
+            id="og-review-photo"
+            type="url"
+            value={photo}
+            maxLength={2048}
+            placeholder="https://…"
+            aria-describedby="og-review-photo-hint"
+            onChange={(e) => edit(setPhoto)(e.target.value)}
+          />
+          <span className="og-res-hint" id="og-review-photo-hint">
+            A direct link to an image file, starting with https://. Everyone who reads reviews will see it.
+          </span>
+        </div>
+        <PhotoPreview url={photo} className="og-res-photo-preview" messageClassName="og-res-hint" />
         {error && <p className="og-res-message og-res-error" role="alert">{error}</p>}
         {posted && <p className="og-res-message og-res-success" role="status">Thanks! Your review is posted.</p>}
         <div className="og-res-actions">

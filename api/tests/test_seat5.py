@@ -34,6 +34,7 @@ def test_integrated_auth(monkeypatch):
     client = TestClient(app)
     assert client.get("/healthz").json() == {"status": "ok"}
     for path in ("/api/me", "/api/me/maintenance-requests", "/api/staff/maintenance-requests",
+                 "/api/staff/maintenance-requests/summary",
                  "/api/staff/reports/maintenance", "/api/staff/advertising"):
         assert client.get(path).status_code == 401
     with psycopg.connect(url) as conn, conn.transaction(force_rollback=True):

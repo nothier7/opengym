@@ -73,3 +73,14 @@ export function registerGym(listing) {
 export function updateGym(gymId, changes) {
   return request(`/api/staff/gyms/${gymId}`, { method: 'PATCH', body: changes });
 }
+
+// Open and resolved counts for the signed-in staff member's municipality.
+export function getQueueSummary(signal) {
+  return request('/api/staff/maintenance-requests/summary', { signal });
+}
+
+// The queue page announces its own changes so the header badge updates at once.
+export const QUEUE_CHANGED = 'opengym:queue-changed';
+export function announceQueueChange() {
+  window.dispatchEvent(new Event(QUEUE_CHANGED));
+}

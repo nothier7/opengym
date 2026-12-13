@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getGym, listGyms, usesDemoData } from './gyms.js';
 import { GymMap } from './GymMap.jsx';
 import './discovery.css';
+import { hideOnError } from '../../photos.jsx';
 
 function GymDetails({ gymId, canReport }) {
   const [gym, setGym] = useState(null);
@@ -25,7 +26,7 @@ function GymDetails({ gymId, canReport }) {
       <h2>{gym.name}</h2>
       <p className="muted">{gym.address}</p>
       {gym.photo_url && <img className="gym-photo" src={gym.photo_url} alt={'Photo of ' + gym.name}
-        loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
+        loading="lazy" referrerPolicy="no-referrer" onError={hideOnError} />}
       {!usesDemoData && <div className="og-actions">
         <a href={'#/gyms/' + gymId + '/reviews'}>Reviews</a>
         {canReport && <a href={'#/gyms/' + gymId + '/report'}>Report a problem</a>}

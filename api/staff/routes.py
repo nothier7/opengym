@@ -1,6 +1,7 @@
 """Staff maintenance queue and resolution.
 
 GET  /api/staff/maintenance-requests
+GET  /api/staff/maintenance-requests/summary
 POST /api/staff/maintenance-requests/{request_id}/resolve
 
 Every query filters by the signed-in staff member's municipality in SQL. A
@@ -59,6 +60,32 @@ def list_maintenance_requests(
         sql += " AND r.status = %(status)s"
     sql += " ORDER BY (r.status = 'open') DESC, r.created_at DESC, r.request_id DESC"
     return conn.execute(sql, params).fetchall()
+
+
+class QueueSummary(BaseModel):
+    open: int
+    resolved: int
+
+
+@router.get("/maintenance-requests/summary", response_model=QueueSummary)
+def summarize_maintenance_requests(
+    staff: dict = Depends(get_current_staff),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """How many requests in the staff member's municipality are open and resolved.
+
+    Cheap enough to poll: the app header shows the open count on Queue.
+    """
+    return conn.execute(
+        """
+        SELECT count(*) FILTER (WHERE r.status = 'open') AS open,
+               count(*) FILTER (WHERE r.status = 'resolved') AS resolved
+          FROM maintenance_requests AS r
+          JOIN gyms AS g ON g.gym_id = r.gym_id
+         WHERE g.municipality_id = %(municipality_id)s
+        """,
+        {"municipality_id": staff["municipality_id"]},
+    ).fetchone()
 
 
 @router.post(

@@ -6,6 +6,7 @@ import { GymReviews, MyRequests, ReportProblemForm } from './features/resident/i
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
 import { StaffEquipmentPage } from './features/staff/StaffEquipmentPage.jsx';
 import { StaffListingsPage } from './features/staff/StaffListingsPage.jsx';
+import { QueueLink, forgetQueueCount } from './features/staff/QueueBadge.jsx';
 import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
 import { Signup } from './auth/Signup.jsx';
@@ -27,6 +28,7 @@ function App() {
       window.scrollTo(0, 0);
     }
     function expired() {
+      forgetQueueCount();
       setUser(null);
       setReturnTo(location.hash.slice(1) || '/');
       location.hash = '/login';
@@ -56,12 +58,12 @@ function App() {
       <a href="#/" aria-current={page === '' ? 'page' : undefined}>Explore</a>
       {resident && <a href="#/reports" aria-current={page === 'reports' ? 'page' : undefined}>My reports</a>}
       {staff && <>
-        <a href="#/queue" aria-current={page === 'queue' ? 'page' : undefined}>Queue</a>
+        <QueueLink current={page === 'queue'} />
         <a href="#/equipment" aria-current={page === 'equipment' ? 'page' : undefined}>Equipment</a>
         <a href="#/listings" aria-current={page === 'listings' ? 'page' : undefined}>Listings</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
-      {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
+      {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); forgetQueueCount(); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
         {user.first_name} · Sign out
       </button> : <a href="#/login" onClick={() => { if (!authPage) setReturnTo(route); }}>Sign in</a>}
     </nav>

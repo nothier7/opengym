@@ -13,38 +13,29 @@ maintenance history stay attached to the gym.
 """
 
 from typing import Annotated
-from urllib.parse import urlsplit
 
 import psycopg
 from fastapi import Depends, HTTPException, status
 from psycopg import sql
-from pydantic import (
-    AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator,
-)
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from api.photos import PhotoUrl
 
 from .db import get_conn
 from .deps import get_current_staff
 from .routes import router
 
 
-def _photo_url(value: str | None) -> str | None:
-    """Blank clears the photo. Otherwise only absolute http(s) links are stored."""
-    if value is None or not value.strip():
-        return None
-    value = value.strip()
-    parts = urlsplit(value)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
-        raise ValueError("Use a full http:// or https:// image link.")
-    return value
-
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Accessibility = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+# PostgreSQL text cannot hold NUL, so it is refused as bad input (422), not a 500.
+NO_NUL = r"^[^\x00]*$"
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120,
+                                        pattern=NO_NUL)]
+Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200,
+                                           pattern=NO_NUL)]
+Accessibility = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000,
+                                                 pattern=NO_NUL)]
 Latitude = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
-PhotoUrl = Annotated[Annotated[str, StringConstraints(max_length=2048)] | None,
-                     AfterValidator(_photo_url)]
 
 
 class GymListing(BaseModel):
