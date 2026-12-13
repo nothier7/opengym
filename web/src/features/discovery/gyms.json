@@ -11,19 +11,22 @@
         "equipment_type_id": 1,
         "name": "Pull-up bars",
         "quantity": 3,
-        "condition_status": "Good"
+        "condition_status": "Good",
+        "category": "strength"
       },
       {
         "equipment_type_id": 2,
         "name": "Parallel bars",
         "quantity": 2,
-        "condition_status": "Good"
+        "condition_status": "Good",
+        "category": "strength"
       },
       {
         "equipment_type_id": 3,
         "name": "Sit-up bench",
         "quantity": 1,
-        "condition_status": "Needs maintenance"
+        "condition_status": "Needs maintenance",
+        "category": "strength"
       }
     ]
   },
@@ -39,7 +42,8 @@
         "equipment_type_id": 1,
         "name": "Pull-up bars",
         "quantity": 2,
-        "condition_status": "Good"
+        "condition_status": "Good",
+        "category": "strength"
       }
     ]
   }

@@ -10,6 +10,6 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: OPENGYM_SCHEMA
-        value: public
+        value: opengym
       - key: OPENGYM_SECRET
         generateValue: true

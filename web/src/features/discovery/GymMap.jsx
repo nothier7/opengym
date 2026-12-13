@@ -14,7 +14,7 @@ function coordinatesFor(gym) {
   return [latitude, longitude];
 }
 
-export function GymMap({ gyms, selectedId, onSelect }) {
+export function GymMap({ gyms, selectedId, onSelect, origin = null }) {
   const element = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
@@ -69,6 +69,15 @@ export function GymMap({ gyms, selectedId, onSelect }) {
       map.current.panTo(marker.getLatLng(), { animate: !reduceMotion });
     }
   }, [gyms, selectedId]);
+
+  // "You are here" dot while gyms are sorted by distance.
+  useEffect(() => {
+    if (!origin) return undefined;
+    const dot = L.circleMarker([origin.lat, origin.lng], {
+      radius: 8, color: '#ffffff', weight: 3, fillColor: '#12638b', fillOpacity: 1,
+    }).bindTooltip('You are here').addTo(map.current);
+    return () => dot.remove();
+  }, [origin]);
 
   return <div className="gym-map" ref={element} role="region" aria-label="Map of outdoor gyms" />;
 }
