@@ -6,7 +6,24 @@ OpenGym is a CSC 336 Database Systems group project for discovering free outdoor
 
 The rehearsal build connects React, FastAPI and PostgreSQL. It includes gym discovery, resident reviews and maintenance reports, the municipal queue, revenue reporting and CSV export.
 
-### Run the complete demo
+### Supabase demo
+
+Keep the shared PostgreSQL URI in the repository root's ignored `.env` file. Use [Supabase Connect](https://supabase.com/docs/guides/database/connecting-to-postgres) to copy the direct or session pooler URI. Encode special characters in the password and require TLS. The database password belongs only on the backend.
+
+Set `OPENGYM_SCHEMA=public` for the existing Seat 1 database. Run these commands from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `PORT=8038 bash supabase.sh --preview` | Preview the existing gyms and reviews with read-only transactions, even before sign-in is configured. |
+| `bash supabase.sh --check` | Check for the 11 tables, two procedures, two triggers and placeholder demo passwords. |
+| `bash supabase.sh` | Serve the integrated app at [localhost:8037](http://127.0.0.1:8037/) once the checks pass. Changes persist across restarts. |
+| `bash supabase.sh --inspect` | Show the current data and database objects without displaying password hashes. |
+
+The original Seat 1 setup needs migration 003 and Argon2 hashes for the three demo users. Coordinate those changes with the database owner. Never rerun the seed on a shared project to fix sign-in. It can replace existing data. Keep the local rehearsal available on port 8036.
+
+For a **new database only**, use `OPENGYM_SCHEMA=opengym` and set a private `OPENGYM_DEMO_PASSWORD` of at least 12 characters. Run `bash supabase.sh --init` once. It creates a separate schema and stops if that schema already exists. Remove the setup password from the environment afterwards.
+
+### Run the complete local demo
 
 From the repository root on macOS, use Node.js 22.12+ and uv.
 
