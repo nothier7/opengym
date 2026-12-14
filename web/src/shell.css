@@ -75,6 +75,19 @@
 .og-login-switch { margin-top: 20px; color: var(--muted); }
 .og-login-switch a, .notice a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
 .og-login .button-primary { min-height: 48px; }
+.og-login .og-login-check {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.og-login .og-login-check input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.og-login .og-login-check small { grid-column: 2; }
 .og-account { max-width: min(560px, 94%); }
 .og-account section { padding-top: 22px; margin-top: 22px; border-top: 2px solid var(--edge); }
 .og-account section:first-of-type { margin-top: 4px; }

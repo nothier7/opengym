@@ -3,6 +3,7 @@ import hmac
 import os
 import re
 import secrets
+import time
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -20,7 +21,8 @@ SECRET = os.environ.get("OPENGYM_SECRET") or secrets.token_hex(32)
 tokens = URLSafeTimedSerializer(SECRET, salt="opengym-login")
 auth = HTTPBearer(auto_error=False)
 dummy_hash = passwords.hash(secrets.token_hex())
-SESSION_SECONDS = 8 * 3600
+SESSION_SECONDS = 8 * 3600  # a normal sign-in
+REMEMBER_SECONDS = 30 * 24 * 3600  # "Keep me signed in"
 
 
 def password_stamp(password_hash: str) -> str:
@@ -30,14 +32,17 @@ def password_stamp(password_hash: str) -> str:
     return hmac.new(SECRET.encode(), password_hash.encode(), hashlib.sha256).hexdigest()[:22]
 
 
-def session_for(user_id: int, password_hash: str) -> dict:
-    return {"access_token": tokens.dumps({"u": user_id, "p": password_stamp(password_hash)}),
-            "token_type": "bearer"}
+def session_for(user_id: int, password_hash: str, remember: bool = False) -> dict:
+    claims = {"u": user_id, "p": password_stamp(password_hash)}
+    if remember:
+        claims["r"] = 1
+    return {"access_token": tokens.dumps(claims), "token_type": "bearer"}
 
 
 class Login(BaseModel):
     email: str = Field(min_length=1, max_length=254)
     password: SecretStr
+    remember: bool = False  # 30 days instead of 8 hours
 
 
 @router.post("/auth/login")
@@ -53,7 +58,7 @@ def login(body: Login, conn=Depends(get_conn)):
         valid = False
     if not valid or not user:
         raise HTTPException(401, "Incorrect email or password.")
-    return session_for(user["user_id"], user["password_hash"])
+    return session_for(user["user_id"], user["password_hash"], body.remember)
 
 
 EMAIL = re.compile(r"[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+")
@@ -119,21 +124,29 @@ def register(body: Registration, conn=Depends(get_conn)):
     return session_for(user["user_id"], password_hash)
 
 
-def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(auth),
-                 conn=Depends(get_conn)):
+def current_session(credentials: HTTPAuthorizationCredentials | None = Depends(auth),
+                    conn=Depends(get_conn)) -> dict:
+    """The signed-in user and whether this session was kept signed in."""
     try:
-        data = tokens.loads(credentials.credentials, max_age=SESSION_SECONDS) if credentials else None
+        data, issued = (tokens.loads(credentials.credentials, max_age=REMEMBER_SECONDS,
+                                     return_timestamp=True) if credentials else (None, None))
     except BadSignature:
         data = None
     # Tokens from before password stamps were a bare user ID: those sign in again.
     if isinstance(data, dict) and isinstance(data.get("u"), int) and isinstance(data.get("p"), str):
-        user = conn.execute(
-            """SELECT user_id, first_name, last_name, email, role, municipality_id, password_hash
-                 FROM users WHERE user_id = %s""", (data["u"],)
-        ).fetchone()
-        if user and hmac.compare_digest(password_stamp(user.pop("password_hash")), data["p"]):
-            return user
+        remember = data.get("r") == 1
+        if remember or time.time() - issued.timestamp() <= SESSION_SECONDS:
+            user = conn.execute(
+                """SELECT user_id, first_name, last_name, email, role, municipality_id, password_hash
+                     FROM users WHERE user_id = %s""", (data["u"],)
+            ).fetchone()
+            if user and hmac.compare_digest(password_stamp(user.pop("password_hash")), data["p"]):
+                return {"user": user, "remember": remember}
     raise HTTPException(401, "Sign in required.", headers={"WWW-Authenticate": "Bearer"})
+
+
+def current_user(session=Depends(current_session)) -> dict:
+    return session["user"]
 
 
 @router.get("/me")
@@ -173,9 +186,11 @@ class PasswordChange(BaseModel):
 
 
 @router.post("/me/password", responses={403: {"description": "The current password is wrong."}})
-def change_password(body: PasswordChange, user=Depends(current_user), conn=Depends(get_conn)):
+def change_password(body: PasswordChange, session=Depends(current_session), conn=Depends(get_conn)):
     """Change the password and return a new session. Every other session for this
-    account ends, because their tokens carry the old password's stamp."""
+    account ends, because their tokens carry the old password's stamp. The new
+    session is kept signed in if this one was."""
+    user = session["user"]
     # Lock the row so two changes can't both verify against the same old hash.
     row = conn.execute("SELECT password_hash FROM users WHERE user_id = %s FOR UPDATE",
                        (user["user_id"],)).fetchone()
@@ -190,4 +205,4 @@ def change_password(body: PasswordChange, user=Depends(current_user), conn=Depen
     conn.execute("UPDATE users SET password_hash = %s WHERE user_id = %s",
                  (password_hash, user["user_id"]))
     conn.commit()
-    return session_for(user["user_id"], password_hash)
+    return session_for(user["user_id"], password_hash, session["remember"])
