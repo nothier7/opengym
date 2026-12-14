@@ -1,17 +1,20 @@
 """Fixtures for the staff route tests.
 
-These tests write to the database and reload the demo seed, so they refuse to
-run against anything but a local database.
+Each test uses a private schema on local PostgreSQL, including API requests
+that commit on their own connections. The test role needs CREATE on the database.
 """
 
 import os
 from pathlib import Path
 from urllib.parse import urlparse
+from uuid import uuid4
 
 import psycopg
 import pytest
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(REPO_ROOT / ".env")
@@ -27,21 +30,32 @@ def _require_local_database() -> str:
     host = urlparse(url).hostname
     if not url or host not in (None, "", "localhost", "127.0.0.1"):
         pytest.exit(
-            "Staff tests reset demo data; point DATABASE_URL at a local database.",
+            "Staff tests require a local DATABASE_URL.",
             returncode=2,
         )
     return url
 
 
 @pytest.fixture(autouse=True)
-def fresh_seed():
-    """Reload the demo seed before and after each test."""
+def isolated_schema(monkeypatch):
+    """Never seed or clean up tables in the developer's own schema."""
     url = _require_local_database()
-    with psycopg.connect(url) as conn:
-        conn.execute(SEED)
-    yield
-    with psycopg.connect(url) as conn:
-        conn.execute(SEED)
+    name = f"staff_test_{uuid4().hex}"
+    schema = sql.Identifier(name)
+    scoped_url = make_conninfo(url, options=f"-csearch_path={name}")
+    with psycopg.connect(url, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
+        try:
+            monkeypatch.setenv("DATABASE_URL", scoped_url)
+            with psycopg.connect(scoped_url) as conn:
+                if conn.execute("SELECT current_schema()").fetchone() != (name,):
+                    pytest.fail("Refusing to seed outside the private staff test schema")
+                for migration in sorted((REPO_ROOT / "db/migrations").glob("*.sql")):
+                    conn.execute(migration.read_text())
+                conn.execute(SEED)
+            yield scoped_url
+        finally:
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
 
 
 @pytest.fixture
@@ -66,6 +80,6 @@ def sign_in_as():
 
 
 @pytest.fixture
-def db():
-    with psycopg.connect(_require_local_database()) as conn:
+def db(isolated_schema):
+    with psycopg.connect(isolated_schema) as conn:
         yield conn
