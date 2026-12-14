@@ -14,17 +14,18 @@ const EMPTY = { rating: 0, comment: "", photo_url: null };
 // Route suggestion: /gyms/:gymId/reviews  →  <GymReviews gymId={Number(gymId)} />
 export default function GymReviews({ gymId, canPost = true, userId = null }) {
   const gym = useLoad(() => getGym(gymId), [gymId]);
-  const reviews = useLoad(() => getReviews(gymId), [gymId], true);
+  const reviews = useLoad(() => getReviews(gymId, { resident: userId != null }), [gymId, userId], true);
   const listHeading = useRef(null);
 
   // Opening the edit form on the resident's own review from outside its list item.
   const [editMine, setEditMine] = useState(0);
 
-  const count = reviews.data?.length ?? 0;
+  const visible = reviews.data?.filter((r) => !r.hidden) ?? [];
+  const count = visible.length;
   // One review per gym (migration 005): once the resident has posted, the
   // form gives way to a link to their own review.
   const mine = userId == null ? null : reviews.data?.find((r) => r.user_id === userId) ?? null;
-  const average = count ? reviews.data.reduce((sum, r) => sum + r.rating, 0) / count : null;
+  const average = count ? visible.reduce((sum, r) => sum + r.rating, 0) / count : null;
 
   return (
     <section className="og-res-panel" aria-labelledby="og-reviews-title">
@@ -33,7 +34,7 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
         <h1 id="og-reviews-title">Reviews</h1>
         {reviews.data && (
           average === null ? (
-            <p className="og-res-muted">No reviews yet. Be the first to post one.</p>
+            <p className="og-res-muted">No public reviews yet.</p>
           ) : (
             <div className="og-res-summary">
               <span className="og-res-average">{average.toFixed(1)}</span>
@@ -50,10 +51,13 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
 
       {canPost && mine && (
         <div className="og-res-section og-res-reviewed" role="status">
-          <p>
+          {mine.hidden ? (
+            <p><strong>Staff hid your review.</strong> You can still edit or delete it.
+              Editing won’t make it public again.</p>
+          ) : <p>
             <strong>You’ve reviewed this gym.</strong> Each resident gets one review per gym,
             so update yours if anything has changed.
-          </p>
+          </p>}
           <button type="button" className="og-res-button-secondary" onClick={() => setEditMine((n) => n + 1)}>
             Edit your review
           </button>

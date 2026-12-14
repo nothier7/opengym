@@ -3,6 +3,7 @@ WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/index.html ./
+COPY web/public ./public
 COPY web/src ./src
 ARG REHEARSAL=0
 RUN VITE_API_BASE_URL=same-origin VITE_REHEARSAL="$REHEARSAL" npm run build

@@ -21,7 +21,7 @@ def main():
         if len(os.getenv("OPENGYM_SECRET", "")) < 32:
             raise SystemExit("Configure a private OPENGYM_SECRET of at least 32 characters.")
         url = database_url()
-        schema = os.getenv("OPENGYM_SCHEMA", "public")
+        schema = os.getenv("OPENGYM_SCHEMA", "opengym")
 
     with psycopg.connect(url, connect_timeout=10, prepare_threshold=None) as conn:
         if args.local and not conn.execute("SELECT to_regnamespace('opengym')").fetchone()[0]:

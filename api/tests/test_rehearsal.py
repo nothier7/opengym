@@ -59,16 +59,36 @@ def test_rehearsal(monkeypatch):
     gym_after_review = next(g for g in client.get("/api/gyms").json() if g["gym_id"] == 1)
     assert gym_after_review["average_rating"] == 4.5
     assert gym_after_review["review_count"] == 2
-    payload = {"gym_id": 1, "equipment_type_id": 1, "description": "Loose grip"}
+    review_id = review.json()["review_id"]
+    moderation = f"/api/staff/reviews/{review_id}"
+    personal = "/api/me/gyms/1/reviews"
+    assert client.post(moderation + "/hide", headers=sam).status_code == 200
+    assert client.get(personal).status_code == 401
+    assert client.get(personal, headers=sam).status_code == 403
+    own = client.get(personal, headers=maya)
+    assert "no-store" in own.headers["cache-control"]
+    assert any(r["review_id"] == review_id and r["hidden"] for r in own.json())
+    assert client.put(f"/api/reviews/{review_id}", headers=maya,
+                      json={"rating": 5, "comment": "Edited view"}).status_code == 200
+    for response in (client.get(reviews), client.get(personal, headers=evan)):
+        assert all(r["review_id"] != review_id for r in response.json())
+    assert client.post(moderation + "/unhide", headers=sam).status_code == 200
+    assert any(r["comment"] == "Edited view" for r in client.get(reviews).json())
+
+    payload = {"gym_id": 1, "equipment_type_id": 1, "description": "Loose grip",
+               "photo_url": "https://example.com/grip.jpg"}
     report = client.post("/api/maintenance-requests", headers=maya, json=payload)
     assert report.status_code == 201
     rid = report.json()["request_id"]
     history = "/api/me/maintenance-requests"
     assert rid not in [r["request_id"] for r in client.get(history, headers=evan).json()]
-    assert client.get(queue, headers=sam).json()[0]["request_id"] == rid
+    queued = client.get(queue, headers=sam).json()[0]
+    assert queued["request_id"] == rid and queued["photo_url"] == payload["photo_url"]
     assert client.post(queue + "/2/resolve", headers=sam).status_code == 404
-    assert client.post(f"{queue}/{rid}/resolve", headers=sam).status_code == 200
-    assert client.get(history, headers=maya).json()[0]["status"] == "resolved"
+    resolution = {"resolution_note": "Grip replaced", "condition_status": "good"}
+    assert client.post(f"{queue}/{rid}/resolve", headers=sam, json=resolution).status_code == 200
+    resolved = client.get(history, headers=maya).json()[0]
+    assert resolved["status"] == "resolved" and resolved["resolution_note"] == "Grip replaced"
     metrics = "/api/staff/reports/maintenance"
     assert client.get(metrics + ".csv", headers=maya).status_code == 403
     data = client.get(metrics, headers=sam).json()

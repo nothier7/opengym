@@ -118,6 +118,29 @@ def _ensure_gym_exists(conn: psycopg.Connection, gym_id: int) -> None:
 # ---------- Reviews ----------
 
 
+class ResidentReviewOut(ReviewOut):
+    hidden: bool
+
+
+@router.get("/me/gyms/{gym_id}/reviews", response_model=list[ResidentReviewOut])
+def resident_reviews(
+    gym_id: int,
+    response: Response,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Include the caller's own moderated review so they can still edit it."""
+    response.headers["Cache-Control"] = "private, no-store"
+    _ensure_gym_exists(conn, gym_id)
+    return conn.execute(
+        f"""SELECT {REVIEW_COLUMNS}, r.hidden_at IS NOT NULL AS hidden
+              FROM reviews r JOIN users u ON u.user_id = r.user_id
+             WHERE r.gym_id = %s AND (r.hidden_at IS NULL OR r.user_id = %s)
+             ORDER BY r.created_at DESC, r.review_id DESC""",
+        (gym_id, user["user_id"]),
+    ).fetchall()
+
+
 @router.get("/gyms/{gym_id}/reviews", response_model=list[ReviewOut])
 def list_reviews(
     gym_id: int,
