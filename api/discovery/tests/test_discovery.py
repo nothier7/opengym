@@ -18,7 +18,7 @@ from api.supabase import provider
 
 ROOT = Path(__file__).resolve().parents[3]
 MIGRATIONS = sorted((ROOT / "db/migrations").glob("*.sql"))
-SEED = (ROOT / "db/seeds/demo_seed.sql").read_text()
+SEEDS = [ROOT / "db/seeds/demo_seed.sql", ROOT / "db/seeds/queens_gyms.sql"]
 TIMES_SQUARE = {"lat": 40.758, "lng": -73.9855}
 TROY = {"lat": 42.7284, "lng": -73.6918}
 
@@ -29,7 +29,8 @@ def _load(conn, schema):
     conn.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
     for migration in MIGRATIONS:
         conn.execute(migration.read_text())
-    conn.execute(SEED)
+    for seed in SEEDS:
+        conn.execute(seed.read_text())
 
 
 @pytest.fixture
@@ -63,35 +64,38 @@ def test_equipment_types_for_the_filter(client):
 
 
 def test_filter_by_equipment_type(client):
-    assert ids(client.get("/api/gyms")) == [1, 2]
-    assert ids(client.get("/api/gyms", params={"equipment_type_id": 3})) == [1]  # bench: Hunter's Point only
-    assert ids(client.get("/api/gyms", params={"equipment_type_id": 1})) == [1, 2]
+    assert ids(client.get("/api/gyms")) == [3, 4, 1, 5, 2]
+    assert ids(client.get("/api/gyms", params={"equipment_type_id": 3})) == [4, 1, 5]
+    assert ids(client.get("/api/gyms", params={"equipment_type_id": 1})) == [3, 4, 1, 2]
     assert ids(client.get("/api/gyms", params={"equipment_type_id": 999})) == []
 
 
 def test_filter_by_category(client):
-    assert ids(client.get("/api/gyms", params={"category": "Strength"})) == [1, 2]
+    assert ids(client.get("/api/gyms", params={"category": "Strength"})) == [3, 4, 1, 5, 2]
     assert ids(client.get("/api/gyms", params={"category": "cardio"})) == []
 
 
 def test_out_of_service_equipment_does_not_match(client, db_url):
     with psycopg.connect(db_url, autocommit=True) as conn:
         conn.execute("UPDATE gym_equipment SET quantity = 0 WHERE gym_id = 1 AND equipment_type_id = 3")
-    assert ids(client.get("/api/gyms", params={"equipment_type_id": 3})) == []
+    assert ids(client.get("/api/gyms", params={"equipment_type_id": 3})) == [4, 5]
     assert client.get("/api/equipment-types").json()[-1]["name"] == "Pull-up bars"
 
 
 def test_nearest_first_with_distance(client):
     nyc = client.get("/api/gyms", params=TIMES_SQUARE).json()
-    assert [g["gym_id"] for g in nyc] == [1, 2]
-    assert 1 < nyc[0]["distance_km"] < 5      # Hunter's Point is ~3 km from Times Square
-    assert 200 < nyc[1]["distance_km"] < 240  # Troy is ~220 km away
-    assert ids(client.get("/api/gyms", params=TROY)) == [2, 1]
+    assert len(nyc) == 5 and nyc[0]["gym_id"] == 1
+    assert 1 < nyc[0]["distance_km"] < 5
+    assert 200 < nyc[-1]["distance_km"] < 240
+    troy = client.get("/api/gyms", params=TROY).json()
+    assert troy[0]["gym_id"] == 2
+    assert [gym["distance_km"] for gym in troy] == sorted(gym["distance_km"] for gym in troy)
 
 
 def test_filter_and_distance_together(client):
     rows = client.get("/api/gyms", params={**TROY, "equipment_type_id": 3}).json()
-    assert [g["gym_id"] for g in rows] == [1] and rows[0]["distance_km"] > 200
+    assert {g["gym_id"] for g in rows} == {1, 4, 5}
+    assert all(row["distance_km"] > 200 for row in rows)
 
 
 def test_bad_location_is_422(client):
@@ -107,9 +111,9 @@ def test_follows_opengym_schema_like_supabase(db_url):
     use_database(provider(db_url, "opengym"))
     try:
         client = TestClient(app)
-        assert ids(client.get("/api/gyms", params={"equipment_type_id": 1})) == [1]
+        assert ids(client.get("/api/gyms", params={"equipment_type_id": 1})) == [3, 4, 1]
         assert {e["quantity"] for e in client.get("/api/gyms/2").json()["equipment"]} == {0}
-        assert ids(TestClient(app).get("/api/gyms", params={"equipment_type_id": 2})) == [1]
+        assert ids(TestClient(app).get("/api/gyms", params={"equipment_type_id": 2})) == [3, 1, 5]
     finally:
         use_database(get_conn)
         with psycopg.connect(db_url, autocommit=True) as conn:

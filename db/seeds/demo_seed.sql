@@ -76,7 +76,7 @@ ON CONFLICT (gym_id, equipment_type_id) DO UPDATE SET
 
 INSERT INTO reviews (review_id, user_id, gym_id, rating, comment, photo_url, created_at)
 VALUES
-    (1, 1, 1, 4, 'Good bars and enough room to move around. The parallel bars could use a wipe-down.', NULL,
+    (1, 2, 1, 4, 'Good bars and enough room to move around. The parallel bars could use a wipe-down.', NULL,
      '2026-11-21 09:15:00-05'),
     (2, 2, 2, 3, 'Easy to get to from the path. The pull-up bars are solid.', NULL,
      '2026-11-22 16:40:00-05')

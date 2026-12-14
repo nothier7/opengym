@@ -42,7 +42,7 @@ def test_private_schema(monkeypatch):
         return {"Authorization": "Bearer " + res.json()["access_token"]}
 
     maya, sam = sign_in("maya.brooks"), sign_in("sam.patel")
-    assert len(client.get("/api/gyms").json()) == 2
+    assert len(client.get("/api/gyms").json()) == 5
     report = client.post("/api/maintenance-requests", headers=maya, json={
         "gym_id": 1, "equipment_type_id": 1, "description": "Hosted schema test",
     })

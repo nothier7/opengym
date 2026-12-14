@@ -141,19 +141,23 @@ def create_review(
     conn: psycopg.Connection = Depends(get_conn),
 ):
     _ensure_gym_exists(conn, gym_id)
-    created = conn.execute(
-        f"""
-        WITH r AS (
-            INSERT INTO reviews (user_id, gym_id, rating, comment, photo_url)
-            VALUES (%s, %s, %s, %s, %s)
-            RETURNING *
-        )
-        SELECT {REVIEW_COLUMNS}
-          FROM r
-          JOIN users AS u ON u.user_id = r.user_id
-        """,
-        (user["user_id"], gym_id, body.rating, body.comment, body.photo_url),
-    ).fetchone()
+    try:
+        created = conn.execute(
+            f"""
+            WITH r AS (
+                INSERT INTO reviews (user_id, gym_id, rating, comment, photo_url)
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING *
+            )
+            SELECT {REVIEW_COLUMNS}
+              FROM r
+              JOIN users AS u ON u.user_id = r.user_id
+            """,
+            (user["user_id"], gym_id, body.rating, body.comment, body.photo_url),
+        ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        conn.rollback()
+        raise HTTPException(409, "You already reviewed this gym. Edit your existing review instead.") from None
     # Commit before responding, as the staff routes do: a client that refetches
     # right after the 201 must already see the new review.
     conn.commit()

@@ -19,6 +19,7 @@ def seed(url, password):
         for migration in sorted(Path("db/migrations").glob("*.sql")):
             conn.execute(migration.read_text())
         conn.execute(Path("db/seeds/demo_seed.sql").read_text())
+        conn.execute(Path("db/seeds/queens_gyms.sql").read_text())
         conn.execute(Path("db/tests/verify_demo.sql").read_text())
         for user_id in (1, 2, 3):
             conn.execute("UPDATE users SET password_hash = %s WHERE user_id = %s",

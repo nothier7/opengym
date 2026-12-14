@@ -32,7 +32,7 @@ The [Dockerfile](Dockerfile) builds React and serves it with FastAPI. The [Rende
 
 Keep the shared PostgreSQL URI in the repository root's ignored `.env` file. Use [Supabase Connect](https://supabase.com/docs/guides/database/connecting-to-postgres) to copy the direct or session pooler URI. Encode special characters in the password and require TLS. The database password belongs only on the backend.
 
-The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=opengym` (the default in `.env.example` and `render.yaml`). `public` holds Seat 1's original tables, which lack migrations 003–004 and hashed passwords. If the direct `db.<project>.supabase.co` host doesn't resolve on your network, use the session pooler URI. Run these commands from the repository root.
+The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=opengym` (the default in `.env.example` and `render.yaml`). The configured `opengym` schema already has migrations 003–004 and demo passwords. `public` is the original Seat 1 schema and may not have those updates. If the direct `db.<project>.supabase.co` host doesn't resolve on your network, use the session pooler URI. Run these commands from the repository root.
 
 | Command | Purpose |
 | --- | --- |
@@ -41,7 +41,7 @@ The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=op
 | `bash supabase.sh` | Serve the integrated app at [localhost:8037](http://127.0.0.1:8037/) once the checks pass. Changes persist across restarts. |
 | `bash supabase.sh --inspect` | Show the current data and database objects without displaying password hashes. |
 
-The original Seat 1 setup needs migration 003 and Argon2 hashes for the three demo users. Coordinate those changes with the database owner. Never rerun the seed on a shared project to fix sign-in. It can replace existing data. Keep the local rehearsal available on port 8036.
+Migrations 005–006 and the additional Queens seed are part of the Seat 1 follow-up branch and have not been applied to shared Supabase. Apply those files once before deploying code that uses their new fields or constraints. Never rerun the base seed on a shared project to fix sign-in. It can replace existing data. Keep the local rehearsal available on port 8036.
 
 For a **new database only**, use `OPENGYM_SCHEMA=opengym` and set a private `OPENGYM_DEMO_PASSWORD` of at least 12 characters. Run `bash supabase.sh --init` once. It creates a separate schema and stops if that schema already exists. Remove the setup password from the environment afterwards.
 

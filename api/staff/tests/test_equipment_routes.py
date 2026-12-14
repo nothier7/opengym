@@ -40,10 +40,11 @@ def dip_station(db):
 
 def test_gyms_lists_only_own_municipality_with_inventory(client):
     gyms = client.get(GYMS).json()
-    assert [g["gym_id"] for g in gyms] == [1]
-    names = sorted(e["name"] for e in gyms[0]["equipment"])
+    assert {g["gym_id"] for g in gyms} == {1, 3, 4, 5}
+    hps = next(g for g in gyms if g["gym_id"] == 1)
+    names = sorted(e["name"] for e in hps["equipment"])
     assert names == ["Parallel bars", "Pull-up bars", "Sit-up bench"]
-    bars = next(e for e in gyms[0]["equipment"] if e["equipment_type_id"] == 1)
+    bars = next(e for e in hps["equipment"] if e["equipment_type_id"] == 1)
     assert bars["quantity"] == 2 and bars["condition_status"] == "good"
 
 
@@ -77,7 +78,7 @@ def test_invalid_add_is_rejected(client, db):
         {"equipment_type_id": 999, "quantity": 1, "condition_status": "good"},
     ):
         assert client.post(equipment(1), json=body).status_code == 422, body
-    assert db.execute("SELECT count(*) FROM gym_equipment").fetchone()[0] == 5
+    assert db.execute("SELECT count(*) FROM gym_equipment").fetchone()[0] == 11
 
 
 def test_nyc_staff_cannot_touch_troy(client, db, dip_station):

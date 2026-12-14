@@ -15,7 +15,8 @@ load_dotenv(REPO_ROOT / ".env")
 from api.reporting.dev_app import app  # noqa: E402
 from api.reporting.deps import get_current_user  # noqa: E402
 
-SEED = (REPO_ROOT / "db" / "seeds" / "demo_seed.sql").read_text()
+SEED = "".join((REPO_ROOT / "db" / "seeds" / name).read_text()
+               for name in ("demo_seed.sql", "queens_gyms.sql"))
 
 
 def _local_url() -> str:
