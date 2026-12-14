@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { getGym, getReviews, postReview } from "./api.js";
 import { formatDate, useLoad } from "./useLoad.js";
 import { PhotoPreview, hideOnError } from "../../photos.jsx";
+import { Stars } from "./Stars.jsx";
 import "../discovery/discovery.css";
 import "./resident.css";
 
@@ -181,14 +182,5 @@ function ReviewForm({ gymId, onCreated }) {
         </div>
       </form>
     </div>
-  );
-}
-
-function Stars({ value }) {
-  return (
-    <span className="og-res-stars" role="img" aria-label={`${value} out of 5 stars`}>
-      {"★".repeat(value)}
-      <span className="og-res-stars-off">{"★".repeat(5 - value)}</span>
-    </span>
   );
 }

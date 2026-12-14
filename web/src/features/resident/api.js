@@ -64,8 +64,10 @@ export function getGym(gymId) {
   return USE_FIXTURES ? fixtures.getGym(gymId) : request(`/api/gyms/${gymId}`);
 }
 
-export function getReviews(gymId) {
-  return USE_FIXTURES ? fixtures.getReviews(gymId) : request(`/api/gyms/${gymId}/reviews`);
+// `limit` keeps only the newest reviews; leave it out for all of them.
+export function getReviews(gymId, { limit } = {}) {
+  if (USE_FIXTURES) return fixtures.getReviews(gymId).then((rows) => (limit ? rows.slice(0, limit) : rows));
+  return request(`/api/gyms/${gymId}/reviews` + (limit ? `?limit=${limit}` : ""));
 }
 
 export function postReview(gymId, { rating, comment, photo_url = null }) {
