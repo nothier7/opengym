@@ -190,6 +190,13 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .inventory-row input { width: 6em; }
 .inventory-row .request-error { flex-basis: 100%; margin-top: 0; }
 .add-equipment { padding: 18px 22px; border-top: 2px solid var(--edge); background: var(--canvas); }
+.inventory-row input:not([type="number"]) { width: 14em; max-width: 100%; }
+.add-new-hint { flex-basis: 100%; }
+.inventory-remove { margin-top: 12px; }
+.inventory-confirm { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--poor); border-radius: var(--radius); background: var(--poor-bg); }
+.inventory-confirm p { color: var(--poor); font-weight: 600; }
+.inventory-confirm > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.button-danger { border-color: var(--poor); background: var(--poor); }
 
 .visually-hidden {
   position: absolute;
@@ -206,7 +213,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
   .staff-panel { box-shadow: 4px 4px 0 var(--edge); }
   /* Name on its own row, then quantity, condition and Save side by side. */
   .inventory-row > div:first-child { flex-basis: 100%; }
-  .inventory-row button { min-height: 44px; }
+  .inventory-row button, .inventory-remove, .inventory-confirm button { min-height: 44px; }
+  .inventory-row input:not([type="number"]) { width: 100%; }
+  .inventory-row label:has(input:not([type="number"])) { flex: 1 1 100%; }
 }
 
 @media (max-width: 420px) {

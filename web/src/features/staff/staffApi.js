@@ -21,7 +21,7 @@ async function request(path, { method = 'GET', signal, body } = {}) {
     const body = await response.json().catch(() => ({}));
     throw new StaffApiError(response.status, body.detail ?? `Request failed (${response.status})`, body.detail);
   }
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 // Demo mode keeps changes in memory so resolving works without a backend.
@@ -60,6 +60,17 @@ export function listEquipmentTypes(signal) {
 
 export function addGymEquipment(gymId, item) {
   return request(`/api/staff/gyms/${gymId}/equipment`, { method: 'POST', body: item });
+}
+
+// Types are shared by every municipality. A name already in use (ignoring
+// case) is a 409 whose detail names the existing type.
+export function createEquipmentType(type) {
+  return request('/api/staff/equipment-types', { method: 'POST', body: type });
+}
+
+// Only equipment no report refers to can be removed (409 otherwise).
+export function removeGymEquipment(gymId, equipmentTypeId) {
+  return request(`/api/staff/gyms/${gymId}/equipment/${equipmentTypeId}`, { method: 'DELETE' });
 }
 
 export function updateGymEquipment(gymId, equipmentTypeId, changes) {
