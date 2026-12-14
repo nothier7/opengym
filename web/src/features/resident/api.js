@@ -40,7 +40,7 @@ async function request(path, { method = "GET", body } = {}) {
   if (!response.ok) {
     throw new ApiError(response.status, await errorMessage(response));
   }
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 async function errorMessage(response) {
@@ -75,6 +75,21 @@ export function postReview(gymId, { rating, comment, photo_url = null }) {
   return USE_FIXTURES
     ? fixtures.postReview(gymId, body)
     : request(`/api/gyms/${gymId}/reviews`, { method: "POST", body });
+}
+
+// Only the resident who wrote a review can change or delete it; the API
+// answers 404 for anyone else's.
+export function updateReview(reviewId, { rating, comment, photo_url = null }) {
+  const body = { rating, comment, photo_url };
+  return USE_FIXTURES
+    ? fixtures.updateReview(reviewId, body)
+    : request(`/api/reviews/${reviewId}`, { method: "PUT", body });
+}
+
+export function deleteReview(reviewId) {
+  return USE_FIXTURES
+    ? fixtures.deleteReview(reviewId)
+    : request(`/api/reviews/${reviewId}`, { method: "DELETE" });
 }
 
 export function postMaintenanceRequest({ gym_id, equipment_type_id, description }) {

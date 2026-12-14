@@ -94,6 +94,22 @@ export function postReview(gymId, { rating, comment, photo_url = null }) {
   return delay(strip(row));
 }
 
+const NOT_MINE = () => Promise.reject(new ApiError(404, "That review was not found among your reviews."));
+
+export function updateReview(reviewId, { rating, comment, photo_url = null }) {
+  const row = reviews.find((r) => r.review_id === reviewId && r.user_id === ME);
+  if (!row) return NOT_MINE();
+  Object.assign(row, { rating, comment: comment.trim(), photo_url: photo_url?.trim() || null });
+  return delay(strip(row));
+}
+
+export function deleteReview(reviewId) {
+  const index = reviews.findIndex((r) => r.review_id === reviewId && r.user_id === ME);
+  if (index < 0) return NOT_MINE();
+  reviews.splice(index, 1);
+  return delay(null);
+}
+
 export function postMaintenanceRequest({ gym_id, equipment_type_id, description }) {
   const gym = gyms[gym_id];
   if (!gym) return Promise.reject(new ApiError(404, `Gym ${gym_id} was not found.`));

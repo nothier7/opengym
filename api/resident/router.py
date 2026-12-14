@@ -4,6 +4,8 @@ Routes (field names follow the README contract; extra display fields are marked)
 
     GET  /api/gyms/{gym_id}/reviews        public, optional ?limit=1..50
     POST /api/gyms/{gym_id}/reviews        signed-in resident
+    PUT  /api/reviews/{review_id}          the resident who wrote it
+    DELETE /api/reviews/{review_id}        the resident who wrote it
     POST /api/maintenance-requests         signed-in resident
     GET  /api/me/maintenance-requests      signed-in resident
 
@@ -15,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field, field_validator
 
 from api.photos import PhotoUrl
@@ -156,6 +158,56 @@ def create_review(
     # right after the 201 must already see the new review.
     conn.commit()
     return created
+
+
+# A review that doesn't exist and one written by someone else get the same 404,
+# so these routes never confirm who wrote what beyond what the list shows.
+REVIEW_NOT_FOUND = "That review was not found among your reviews."
+
+
+@router.put("/reviews/{review_id}", response_model=ReviewOut)
+def update_review(
+    review_id: int,
+    body: ReviewIn,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Replace the rating, comment and photo of the signed-in resident's own review."""
+    updated = conn.execute(
+        f"""
+        WITH r AS (
+            UPDATE reviews
+               SET rating = %s, comment = %s, photo_url = %s
+             WHERE review_id = %s AND user_id = %s
+            RETURNING *
+        )
+        SELECT {REVIEW_COLUMNS}
+          FROM r
+          JOIN users AS u ON u.user_id = r.user_id
+        """,
+        (body.rating, body.comment, body.photo_url, review_id, user["user_id"]),
+    ).fetchone()
+    if updated is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, REVIEW_NOT_FOUND)
+    conn.commit()
+    return updated
+
+
+@router.delete("/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_review(
+    review_id: int,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Delete the signed-in resident's own review."""
+    deleted = conn.execute(
+        "DELETE FROM reviews WHERE review_id = %s AND user_id = %s RETURNING review_id",
+        (review_id, user["user_id"]),
+    ).fetchone()
+    if deleted is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, REVIEW_NOT_FOUND)
+    conn.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ---------- Maintenance requests ----------

@@ -85,7 +85,7 @@ function DevResidentShell() {
           ))}
         </nav>
         <div key={`${user}-${view}-${gymId}`}>
-          {view === "reviews" && <GymReviews gymId={gymId} />}
+          {view === "reviews" && <GymReviews gymId={gymId} userId={usesDemoData ? 1 : Number(user)} />}
           {view === "report" && <ReportProblemForm gymId={gymId} myRequestsHref="#" />}
           {view === "mine" && <MyRequests gymHref={() => "#"} />}
         </div>

@@ -9,7 +9,7 @@ The demo flows work end to end. This roadmap covers the gaps a real resident or 
 | # | Item | Size | Status |
 | --- | --- | --- | --- |
 | 1 | **Recent reviews on gym details.** Show the three newest reviews under the equipment, with a link to all of them. The reviews route accepts an optional `limit`. | Small | Done (#17) |
-| 2 | **Edit and delete your own review.** A resident can change the rating, comment or photo of a review they wrote, or delete it. Nobody else can. | Medium | Planned |
+| 2 | **Edit and delete your own review.** A resident can change the rating, comment or photo of a review they wrote, or delete it. Nobody else can. | Medium | Done (#18) |
 | 3 | **Resolved-report alert.** A badge on My reports counts reports resolved since the resident last opened the page. | Small | Planned |
 | 4 | **Account page.** Change your name and password. Changing the password signs out your other sessions. | Medium | Planned |
 | 5 | **Keep me signed in.** An opt-in that keeps the session across browser restarts. The default stays per tab so the three-tab demo still works. | Small | Planned |
@@ -36,6 +36,7 @@ These need a migration or a change to the shared Supabase project. Coordinate th
 | Staff note on a resolved report | A nullable `resolution_note` on `maintenance_requests`, set when resolving and shown on My reports. |
 | Hiding reviews (moderation) | `hidden_at` and `hidden_by` on `reviews`, so staff can hide a review at their gyms without deleting it. |
 | Photo on a maintenance report | A nullable `photo_url` on `maintenance_requests`, with the same rule as review photos. |
+| "Edited" mark on reviews | An `updated_at` on `reviews`, so an edited review can say when it changed. |
 | Withdrawing a report | A `withdrawn` status, so a resident can cancel an open report and the history stays. |
 | Assigning and scheduling repairs | An assignee and a due date on requests, or a separate work-order table. |
 | More gyms | More seed data, or staff entering gyms on the Listings page. |
