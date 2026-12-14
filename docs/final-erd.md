@@ -2,7 +2,9 @@
 
 This diagram reflects the deployed `opengym` schema after migrations 001–006. `PK`, `FK`, and `UK` mark primary, foreign, and unique keys. The composite key on `gym_equipment` is important: quantity, condition, and update time describe one equipment type at one gym.
 
-[Download the PNG diagram](final-erd.png) · [Open the SVG](final-erd.svg)
+![OpenGym final ERD](final-erd.png)
+
+[Download the PNG diagram](final-erd.png)
 
 ```mermaid
 erDiagram
