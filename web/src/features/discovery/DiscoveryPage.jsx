@@ -5,6 +5,7 @@ import { GymMap } from './GymMap.jsx';
 import './discovery.css';
 import { hideOnError } from '../../photos.jsx';
 import { waypoint } from './waypoint.js';
+import RecentReviews from '../resident/RecentReviews.jsx';
 
 const CONDITIONS = ['good', 'fair', 'poor'];
 
@@ -68,6 +69,7 @@ function GymDetails({ gymId, canReport, label, summary }) {
       ) : <p>No equipment listed yet.</p>}
       <h3>Accessibility</h3>
       <p className="muted">{gym.accessibility_info || 'Accessibility details haven’t been added yet.'}</p>
+      <RecentReviews gymId={gymId} href={usesDemoData ? null : '#/gyms/' + gymId + '/reviews'} />
     </>
   );
 }

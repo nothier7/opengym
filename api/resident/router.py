@@ -2,7 +2,7 @@
 
 Routes (field names follow the README contract; extra display fields are marked):
 
-    GET  /api/gyms/{gym_id}/reviews        public
+    GET  /api/gyms/{gym_id}/reviews        public, optional ?limit=1..50
     POST /api/gyms/{gym_id}/reviews        signed-in resident
     POST /api/maintenance-requests         signed-in resident
     GET  /api/me/maintenance-requests      signed-in resident
@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
 
 from api.photos import PhotoUrl
@@ -107,8 +107,13 @@ def _ensure_gym_exists(conn: psycopg.Connection, gym_id: int) -> None:
 
 
 @router.get("/gyms/{gym_id}/reviews", response_model=list[ReviewOut])
-def list_reviews(gym_id: int, conn: psycopg.Connection = Depends(get_conn)):
+def list_reviews(
+    gym_id: int,
+    limit: int | None = Query(default=None, ge=1, le=50, description="Newest reviews only"),
+    conn: psycopg.Connection = Depends(get_conn),
+):
     _ensure_gym_exists(conn, gym_id)
+    # LIMIT NULL returns every row, so one query serves both cases.
     return conn.execute(
         f"""
         SELECT {REVIEW_COLUMNS}
@@ -116,8 +121,9 @@ def list_reviews(gym_id: int, conn: psycopg.Connection = Depends(get_conn)):
           JOIN users AS u ON u.user_id = r.user_id
          WHERE r.gym_id = %s
          ORDER BY r.created_at DESC, r.review_id DESC
+         LIMIT %s
         """,
-        (gym_id,),
+        (gym_id, limit),
     ).fetchall()
 
 

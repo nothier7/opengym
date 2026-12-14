@@ -266,3 +266,34 @@
   object-fit: cover;
 }
 .og-res-photo-preview { border: 2px solid var(--edge); border-radius: var(--radius); }
+
+/* ---------- Recent reviews on the gym details ---------- */
+
+.og-recent ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.og-recent li { padding: 12px 0; border-top: 1px dashed var(--line); }
+.og-recent li:first-child { border-top: 0; padding-top: 0; }
+.og-recent-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.og-recent-head > span:last-child {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+}
+.og-recent-comment {
+  margin-top: 6px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.og-recent-photo { margin-top: 4px; color: var(--muted); font-size: 0.88rem; }
+.og-recent-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.og-recent-more::after { content: " →"; white-space: pre; }
