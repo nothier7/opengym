@@ -30,7 +30,7 @@ Fill in each link, then confirm teammate and instructor access.
 | --- | --- |
 | Local rehearsal | [OpenGym](http://127.0.0.1:8036/) |
 | Final slides | Confirm with team |
-| Final ERD | [Final model](../final-erd.png) |
+| Final ERD | [Final model](../final-erd.md) |
 | Mid-pitch ERD | Confirm with team |
 | SQL migrations and procedure | [SQL migrations](../../db/migrations/) |
 | Sample report | [Example with only the seed request resolved](sample-report.csv) · [After the walkthrough](maintenance.csv) |

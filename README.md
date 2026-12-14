@@ -37,11 +37,11 @@ The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=op
 | Command | Purpose |
 | --- | --- |
 | `PORT=8038 bash supabase.sh --preview` | Preview the existing gyms and reviews with read-only transactions, even before sign-in is configured. |
-| `bash supabase.sh --check` | Check the 11 tables, two procedures, two triggers, demo roles and password hash format. |
+| `bash supabase.sh --check` | Check all 11 tables, three procedures, five triggers, the follow-up columns and backend privileges. |
 | `bash supabase.sh` | Serve the integrated app at [localhost:8037](http://127.0.0.1:8037/) once the checks pass. Changes persist across restarts. |
 | `bash supabase.sh --inspect` | Show the current data and database objects without displaying password hashes. |
 
-Migrations 005–006 and the additional Queens seed are part of the Seat 1 follow-up branch and have not been applied to shared Supabase. Apply those files once before deploying code that uses their new fields or constraints. Never rerun the base seed on a shared project to fix sign-in. It can replace existing data. Keep the local rehearsal available on port 8036.
+Migrations 005–006 and the additional Queens seed are applied to shared Supabase's `opengym` schema. The original `public` schema was left alone. Never rerun the base seed on a shared project to fix sign-in; its upserts can replace existing data. Keep the local rehearsal available on port 8036.
 
 For a **new database only**, use `OPENGYM_SCHEMA=opengym` and set a private `OPENGYM_DEMO_PASSWORD` of at least 12 characters. Run `bash supabase.sh --init` once. It creates a separate schema and stops if that schema already exists. Remove the setup password from the environment afterwards.
 
@@ -76,9 +76,7 @@ Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-f
 
 ## Final data model
 
-![OpenGym final ERD](docs/final-erd.png)
-
-[Open the full-size final ERD](docs/final-erd.png)
+[Open the final ERD](docs/final-erd.md), including the deployed review and maintenance fields, key relationships, database rules, procedures, and triggers.
 
 The final design contains 11 tables:
 
@@ -139,7 +137,7 @@ Add your name beside your seat when you claim it. Each feature owner builds thei
 
 | Seat | Owns | Ready for the demo when |
 | --- | --- | --- |
-| (Deb). 1. Database and stored procedure | Own `db/`, migrations, demo seed data, the [Deb API contract](<db/Deb API contract.md>), and the [final ERD](docs/final-erd.png). Implement `resolve_maintenance_request` as a PostgreSQL stored procedure. Coordinate migration changes and explain how the junction table meets 2NF. | A fresh database loads the same demo records. The procedure updates the request status and resolution time and rejects requests outside the staff member's municipality. |
+| (Deb). 1. Database and stored procedure | Own `db/`, migrations, demo seed data, the [Deb API contract](<db/Deb API contract.md>), and the [final ERD](docs/final-erd.md). Implement `resolve_maintenance_request` as a PostgreSQL stored procedure. Coordinate migration changes and explain how the junction table meets 2NF. | A fresh database loads the same demo records. The procedure updates the request status and resolution time and rejects requests outside the staff member's municipality. |
 | 2. Gym discovery (Thierno Diallo) | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
 | (Daniel) 3. Resident reviews and reports | Own `web/src/features/resident/` and `api/resident/`. Build review posting, the public reviews list, maintenance report submission, and the resident's own request history. | Resident A posts a review and Resident B sees it. Resident A submits a report for equipment at the gym and later sees its updated status. |
 | (Tamim) 4. Staff queue and resolution | Own `web/src/features/staff/` and `api/staff/`. Show requests for the signed-in staff member's municipality and call Seat 1's procedure to resolve a request. | Staff resolves a local request. A request for another municipality never appears in the queue, and the API blocks an attempt to resolve it directly. |
@@ -178,7 +176,7 @@ The integrated entry points are `api/main.py` and `web/src/main.jsx`. The launch
 | 4 and 1 | `GET /api/staff/maintenance-requests`, `POST /api/staff/maintenance-requests/{request_id}/resolve` | GET returns Seat 3's request fields plus the current equipment condition. Resolve calls `CALL resolve_maintenance_request(request_id, municipality_id)` for the signed-in staff member's municipality. It may also accept `condition_status` (`good`, `fair`, or `poor`) and update the linked equipment in the same transaction. |
 | 6 | `GET /api/staff/reports/maintenance`, `GET /api/staff/reports/maintenance.csv`, `GET /api/staff/revenue`, `GET /api/staff/advertising`, `GET /api/ads/active` | Report rows contain `gym_id`, `gym_name`, `status`, and `request_count`. CSV uses the same rows as JSON. Staff revenue returns the municipality's plan, billing cycle, and price. Staff advertising returns platform-wide fees. Public ads return the partner name and image URL for active campaigns; discovery displays an active sponsored ad. |
 
-Seat 1 seeds two municipalities with gyms, valid equipment for each gym, two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. Use gym IDs `1` and `2` for the two municipalities. The team shares dummy credentials privately. Every developer runs their own local database. Poetence keeps one resettable demo database for rehearsal.
+The base seed creates two municipalities, Hunter's Point (gym `1`) and Troy (gym `2`), two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. The additive Queens seed adds gyms `3`–`5` to the first municipality. The team shares dummy credentials privately. Every developer runs their own local database. Poetence keeps one resettable demo database for rehearsal.
 
 ### Merge and rehearse
 

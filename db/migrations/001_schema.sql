@@ -1,4 +1,4 @@
--- OpenGym schema from docs/final-erd.png.
+-- OpenGym schema from docs/final-erd.md.
 -- Run once against a fresh PostgreSQL database.
 
 CREATE TABLE municipalities (
