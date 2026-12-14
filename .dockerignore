@@ -6,6 +6,8 @@ api/**/tests
 api/**/dev_app.py
 !web/
 !web/index.html
+!web/public/
+!web/public/**
 !web/package*.json
 !web/src/
 !web/src/**

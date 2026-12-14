@@ -33,6 +33,7 @@ class StaffMaintenanceRequest(BaseModel):
     gym_id: int
     equipment_type_id: int
     description: str
+    photo_url: str | None
     status: RequestStatus
     created_at: datetime
     resolved_at: datetime | None
@@ -60,7 +61,7 @@ class ResolveMaintenanceRequestIn(BaseModel):
 
 
 _SELECT_REQUESTS = """
-    SELECT r.request_id, r.gym_id, r.equipment_type_id, r.description,
+    SELECT r.request_id, r.gym_id, r.equipment_type_id, r.description, r.photo_url,
            r.status, r.created_at, r.resolved_at, r.withdrawn_at, r.resolution_note,
            g.name AS gym_name, e.name AS equipment_name,
            ge.condition_status

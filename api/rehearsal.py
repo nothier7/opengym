@@ -38,7 +38,9 @@ def main():
         if "--test" in sys.argv:
             os.environ["TEST_DATABASE_URL"] = url
             seed(url, secrets.token_hex())
-            for suite in ("api/tests", "api/resident/tests", "api/staff/tests", "api/reporting/tests"):
+            # Discovery rebuilds both schemas, so run it last in this disposable cluster.
+            for suite in ("api/tests", "api/resident/tests", "api/staff/tests",
+                          "api/reporting/tests", "api/discovery/tests"):
                 subprocess.run([sys.executable, "-m", "pytest", "-q", suite], check=True)
             return
         password = os.environ.get("OPENGYM_DEMO_PASSWORD") or secrets.token_urlsafe(9)

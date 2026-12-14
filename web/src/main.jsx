@@ -116,7 +116,7 @@ function App() {
         {action === 'report' ? <a href={gymHref(gymId) + '/reviews'}>Reviews</a> :
           !staff && !readOnly && <a href={gymHref(gymId) + '/report'}>Report a problem</a>}
       </div>
-      {action === 'reviews' ? <GymReviews gymId={gymId} canPost={resident} userId={resident ? user.user_id : null} /> :
+      {action === 'reviews' ? <GymReviews key={user?.user_id} gymId={gymId} canPost={resident} userId={resident ? user.user_id : null} /> :
         <ReportProblemForm gymId={gymId} myRequestsHref="#/reports" />}
     </main>;
   } else {

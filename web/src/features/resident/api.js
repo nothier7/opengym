@@ -65,8 +65,9 @@ export function getGym(gymId) {
 }
 
 // `limit` keeps only the newest reviews; leave it out for all of them.
-export function getReviews(gymId, { limit } = {}) {
+export function getReviews(gymId, { limit, resident = false } = {}) {
   if (USE_FIXTURES) return fixtures.getReviews(gymId).then((rows) => (limit ? rows.slice(0, limit) : rows));
+  if (resident) return request(`/api/me/gyms/${gymId}/reviews`);
   return request(`/api/gyms/${gymId}/reviews` + (limit ? `?limit=${limit}` : ""));
 }
 

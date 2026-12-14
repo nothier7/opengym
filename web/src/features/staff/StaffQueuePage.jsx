@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { isPhotoLink } from '../../photos.jsx';
 import {
   announceQueueChange, listStaffRequests, resolveStaffRequest, usesDemoData,
 } from './staffApi.js';
@@ -65,6 +66,11 @@ function RequestCard({ request, onResolved, onStale }) {
         </span>
       </div>
       <p className="request-description">{request.description}</p>
+      {request.photo_url && isPhotoLink(request.photo_url) && (
+        <a href={request.photo_url} target="_blank" rel="noopener noreferrer">
+          View report photo ↗
+        </a>
+      )}
       <p className="request-meta">
         Request #{request.request_id} · Reported {formatDate(request.created_at)}
         {request.resolved_at && <> · Resolved {formatDate(request.resolved_at)}</>}
