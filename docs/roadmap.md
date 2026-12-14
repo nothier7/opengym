@@ -13,7 +13,7 @@ The demo flows work end to end. This roadmap covers the gaps a real resident or 
 | 3 | **Resolved-report alert.** A badge on My reports counts reports resolved since the resident last opened the page. | Small | Done (#19) |
 | 4 | **Account page.** Change your name and password. Changing the password signs out your other sessions. | Medium | Done (#20) |
 | 5 | **Keep me signed in.** An opt-in that keeps the session across browser restarts. The default stays per tab so the three-tab demo still works. | Small | Done (#21) |
-| 6 | **Equipment admin for staff.** Create a new equipment type, and remove an equipment type from a gym when no report refers to it. | Medium | Planned |
+| 6 | **Equipment admin for staff.** Create a new equipment type, and remove an equipment type from a gym when no report refers to it. | Medium | Done (#22) |
 
 Each item ships as its own pull request with API tests and a browser check. On the hosted database, new writes need privileges for the backend role. Those are listed under [Database work](#database-work).
 
