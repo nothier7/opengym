@@ -76,7 +76,9 @@ Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-f
 
 ## Final data model
 
-[Open the final ERD](docs/final-erd.md), including the deployed review and maintenance fields, key relationships, database rules, procedures, and triggers.
+![OpenGym final ERD](docs/final-erd.png)
+
+[Download the ERD image](docs/final-erd.png) · [View the editable ERD source](docs/final-erd.md)
 
 The final design contains 11 tables:
 
