@@ -89,3 +89,15 @@
   line-height: 1.4;
   text-align: center;
 }
+
+/* Phones: 44px tap targets. The nav moves to its own row only when it
+   doesn't fit beside the logo (signed-in staff), and wraps rather than
+   hiding links off-screen. */
+@media (max-width: 700px) {
+  .site-header { row-gap: 2px; padding-top: 10px; padding-bottom: 6px; }
+  .site-header nav { flex-wrap: wrap; column-gap: 16px; row-gap: 0; }
+  .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; white-space: nowrap; }
+  .site-header nav a[href="#/login"],
+  .site-header nav button { min-height: 40px; margin: 2px 0; padding: 0 14px; white-space: nowrap; }
+  .og-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+}

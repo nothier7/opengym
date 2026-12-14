@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getGym, listEquipmentTypes, listGyms, usesDemoData } from './gyms.js';
 import { listSponsoredAds } from './ads.js';
 import { GymMap } from './GymMap.jsx';
@@ -117,6 +117,22 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
   const [near, setNear] = useState(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  // Phones show the list or the map, not both; wider screens show both side by side.
+  const [view, setView] = useState('list');
+  const [detailsRequest, setDetailsRequest] = useState(0);
+  const details = useRef(null);
+
+  useEffect(() => {
+    if (!detailsRequest || !details.current) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    details.current.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    details.current.focus({ preventScroll: true });
+  }, [detailsRequest]);
+
+  function showDetails() {
+    setView('list');
+    setDetailsRequest((count) => count + 1);
+  }
 
   useEffect(() => {
     const request = new AbortController();
@@ -198,7 +214,11 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
         {usesDemoData && <span className="demo-label">Demo listings</span>}
       </header>}
       <main className="discovery" id="discovery" tabIndex={-1}>
-        <div className="explorer">
+        <div className="view-toggle" role="group" aria-label="Show gyms as">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>Map</button>
+        </div>
+        <div className="explorer" data-view={view}>
           <div className="discovery-panel">
             <section className="intro" aria-labelledby="discovery-title">
               <p className="eyebrow">Field log · Free outdoor gyms</p>
@@ -255,13 +275,27 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
               </ul>
             </section>
             {activeId != null && (
-              <section className="details" aria-label="Selected gym details" aria-live="polite">
+              <section className="details" aria-label="Selected gym details" aria-live="polite"
+                ref={details} tabIndex={-1}>
                 <GymDetails canReport={canReport} key={activeId} gymId={activeId}
                   label={waypoint(activeIndex)} summary={visibleGyms[activeIndex]} />
               </section>
             )}
           </div>
-          <GymMap gyms={visibleGyms} selectedId={activeId} onSelect={setSelectedId} origin={near} />
+          <div className="map-area">
+            <GymMap gyms={visibleGyms} selectedId={activeId} onSelect={setSelectedId} origin={near} />
+            {activeIndex >= 0 && (
+              <div className="map-card" aria-live="polite">
+                <span className="waypoint" aria-hidden="true">{waypoint(activeIndex)}</span>
+                <p>
+                  <strong>{visibleGyms[activeIndex].name}</strong>
+                  <span aria-hidden="true">{shortRating(visibleGyms[activeIndex])}</span>
+                  <span className="visually-hidden">{fullRating(visibleGyms[activeIndex])}</span>
+                </p>
+                <button type="button" onClick={showDetails}>Details</button>
+              </div>
+            )}
+          </div>
         </div>
       </main>
     </>

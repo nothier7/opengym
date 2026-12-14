@@ -343,13 +343,76 @@ h1 em { color: var(--accent); font-style: normal; }
 .equipment [data-condition="poor"] .condition,
 .equipment [data-condition="out"] .condition { color: var(--poor); }
 
+/* List / Map switch and the selected-gym card: phones only. */
+.view-toggle, .map-card { display: none; }
+.map-area { position: relative; display: grid; min-width: 0; }
+.gym-map { isolation: isolate; }
+
 @media (max-width: 700px) {
   .explorer { grid-template-columns: minmax(0, 1fr); box-shadow: 4px 4px 0 var(--edge); }
-  .gym-map {
-    min-height: 300px;
-    border-left: 0;
-    border-top: 2px solid var(--edge);
+  .view-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    margin: -4px 0 12px;
+    padding: 6px 0;
+    background: var(--canvas);
   }
+  .view-toggle button {
+    flex: 1;
+    min-height: 44px;
+    border: 2px solid var(--edge);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .view-toggle button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+  .view-toggle button:last-child { border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; }
+  .view-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .explorer[data-view="list"] .map-area,
+  .explorer[data-view="map"] .discovery-panel { display: none; }
+  .gym-map {
+    min-height: max(380px, calc(100svh - 170px));
+    border-left: 0;
+  }
+  .explorer[data-view="map"] .map-card {
+    position: absolute;
+    z-index: 1;
+    left: 10px;
+    right: 10px;
+    bottom: 24px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    background: var(--paper);
+    border: 2px solid var(--edge);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--edge);
+  }
+  .map-card .waypoint { background: var(--accent); }
+  .map-card p { min-width: 0; }
+  .map-card strong { display: block; line-height: 1.2; }
+  .map-card span:not(.waypoint):not(.visually-hidden) { color: var(--ink); font-family: var(--font-mono); font-size: 0.76rem; }
+  .map-card button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--paper);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .details:focus:not(:focus-visible) { outline: none; }
   .intro, .locations, .details, .sponsored-card { padding-left: 16px; padding-right: 16px; }
   .details .details-band { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
 }
