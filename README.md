@@ -1,201 +1,130 @@
 # OpenGym
 
-OpenGym is a CSC 336 Database Systems group project for discovering free outdoor gyms, checking available equipment, reading reviews, and reporting maintenance issues. Municipal staff review and resolve maintenance requests for their own city.
+OpenGym helps people find free outdoor gyms and report broken equipment to the parks department. Residents can see what’s available before a visit and follow a repair afterward. Municipal staff can schedule the work, update equipment conditions, and tell the resident what changed.
 
-## Project status
+**[Explore the live map](https://opengym-csc336.onrender.com/)** · [API documentation](https://opengym-csc336.onrender.com/docs) · [Database diagram](docs/final-erd.png)
 
-The rehearsal build connects React, FastAPI and PostgreSQL. It includes resident sign-up, gym discovery with an equipment filter and Near me sorting, resident reviews with optional photo links, maintenance reports, the municipal queue with an open-request badge, staff equipment and gym listings, revenue reporting and CSV export.
+Try searching for **Long Island City** and selecting **Hunter’s Point South Park**. The gym page shows equipment counts, condition, accessibility information, and reviews. You can browse without an account. The demo uses sample records, so equipment conditions and repair statuses may differ from what you find at the park.
 
-The web app uses the Trail Topo design. On phones, Explore switches between a list and a full-screen map instead of showing both.
+## Run the full demo locally
 
-### Seat 5 setup
-
-Run **`docker compose up --build --wait`** from the repo root for the self-contained backup. Open [OpenGym on port 8039](http://127.0.0.1:8039/) in three tabs. Choose Maya, Evan and Sam, and leave **Keep me signed in** unchecked so each tab keeps its own account. The local-only password is `LocalGymDemoOnly`. The database is private to Compose. It uses temporary storage and resets when the database container stops. Stopping only the web app preserves data while the database keeps running.
-
-Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work, and the [user-facing roadmap](docs/roadmap.md) for what comes next. The app supports discovery, reviews, issue reporting and resolution. Staff can add existing equipment types to their own gyms and change quantity and condition on the Equipment page. Quantity 0 marks equipment out of service, so residents can’t report it. Staff register and edit gyms in their own municipality on the Listings page. They can create new equipment types, shared by every municipality, and remove equipment listed by mistake when no report refers to it.
-
-### Render deployment
-
-The [Dockerfile](Dockerfile) builds React and serves it with FastAPI. The [Render Blueprint](render.yaml) uses a free Docker web service with manual deploys. It needs the Git branch containing these files, a working shared database and an authorized Render account.
-
-1. Run `bash supabase.sh --check` first. Confirm all three accounts can sign in. The hosted app stops on missing database dependencies and never seeds or resets the team database.
-2. In Render, create a Blueprint from this repository and choose the integration branch or merged main. Set the private `DATABASE_URL` in Render. Use a backend-only database role with the required table, sequence and procedure privileges. Prefer the Supabase session pooler when the host needs IPv4. The Blueprint generates the session signing secret. Sign-up and gym listings need `INSERT` on `users` and `gyms` and `UPDATE` on `gyms`. Editing and deleting reviews needs `UPDATE` and `DELETE` on `reviews`. The Account page needs `UPDATE` on `users`. Equipment admin needs `INSERT` on `equipment_types` and `DELETE` on `gym_equipment`. Their identity columns need no sequence grants.
-3. Verify `/healthz` returns `{"status":"ok"}`, then sign in with the three demo email addresses. The hosted image uses the email field. The account picker and local password are for rehearsal only.
-
-| Account | Email | Access |
-| --- | --- | --- |
-| Maya | maya.brooks@example.test | Resident |
-| Evan | evan.reed@example.test | Resident |
-| Sam | sam.patel@example.test | NYC Parks staff |
-
-### Supabase demo
-
-Keep the shared PostgreSQL URI in the repository root's ignored `.env` file. Use [Supabase Connect](https://supabase.com/docs/guides/database/connecting-to-postgres) to copy the direct or session pooler URI. Encode special characters in the password and require TLS. The database password belongs only on the backend.
-
-The team's Supabase demo runs in the `opengym` schema, so set `OPENGYM_SCHEMA=opengym` (the default in `.env.example` and `render.yaml`). The configured `opengym` schema already has migrations 003–004 and demo passwords. `public` is the original Seat 1 schema and may not have those updates. If the direct `db.<project>.supabase.co` host doesn't resolve on your network, use the session pooler URI. Run these commands from the repository root.
-
-| Command | Purpose |
-| --- | --- |
-| `PORT=8038 bash supabase.sh --preview` | Preview the existing gyms and reviews with read-only transactions, even before sign-in is configured. |
-| `bash supabase.sh --check` | Check all 11 tables, three procedures, five triggers, the follow-up columns and backend privileges. |
-| `bash supabase.sh` | Serve the integrated app at [localhost:8037](http://127.0.0.1:8037/) once the checks pass. Changes persist across restarts. |
-| `bash supabase.sh --inspect` | Show the current data and database objects without displaying password hashes. |
-
-Migrations 005–006 and the additional Queens seed are applied to shared Supabase's `opengym` schema. The original `public` schema was left alone. Never rerun the base seed on a shared project to fix sign-in; its upserts can replace existing data. Keep the local rehearsal available on port 8036.
-
-For a **new database only**, use `OPENGYM_SCHEMA=opengym` and set a private `OPENGYM_DEMO_PASSWORD` of at least 12 characters. Run `bash supabase.sh --init` once. It creates a separate schema and stops if that schema already exists. Remove the setup password from the environment afterwards.
-
-### Run the complete local demo
-
-From the repository root on macOS, use Node.js 22.12+ and uv.
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker Engine with Compose v2. Start Docker, then run these commands in a terminal.
 
 ```sh
-bash rehearse.sh
+git clone https://github.com/nothier7/opengym.git
+cd opengym
+docker compose up --build --wait
 ```
 
-Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three tabs using the temporary password printed in the terminal. Use Hunter's Point for the demo. The launcher creates a new local PostgreSQL database, ignoring any configured database URL. Stop with Ctrl+C. Starting again resets the rehearsal.
+Open **[localhost:8039](http://127.0.0.1:8039/)** in two separate tabs. Compose starts the app and a private PostgreSQL database with sample data. You don’t need a Supabase account or an `.env` file.
 
-### Seven-minute presentation
+### Follow a repair from both sides
 
-[Speaking script and instructor Q&A](docs/demo/presentation-script.md) · [Printable script](docs/demo/OpenGym-presentation-script.pdf) · [Demo visuals](docs/demo/OpenGym-demo-visuals.pdf) · [Setup and verification](docs/demo/rehearsal.md)
+Use the **Rehearsal account** picker and the local-only password `LocalGymDemoOnly`. Leave **Keep me signed in** unchecked so each tab keeps its own session.
 
-| Time | Speaker | Part |
+| Step | Who | What to do |
 | --- | --- | --- |
-| 0:00–0:35 | Poetence (Seat 5) | Introduce the team and OpenGym |
-| 0:35–1:00 | Thierno | Preview both user journeys |
-| 1:00–1:40 | Deb | Explain the final model and 2NF |
-| 1:40–2:30 | Thierno | Find Hunter’s Point and show equipment |
-| 2:30–3:55 | Daniel | Post a review and submit a maintenance report |
-| 3:55–5:00 | Tamim | Resolve the report and confirm Maya sees it |
-| 5:00–6:10 | Ayub | Show revenue and export maintenance counts |
-| 6:10–7:00 | Poetence | Cover teamwork, extra-credit candidates and the takeaway |
+| 1 | Maya Brooks · resident | In the first tab, find Hunter’s Point South Park. Select **Report a problem**, choose the sit-up bench, and enter “The bench wobbles when I sit down.” Submit the report and open **My reports**. |
+| 2 | Sam Patel · NYC Parks staff | In the second tab, open the maintenance queue. Find Maya’s description, choose **Schedule repair**, assign the work to Sam, and set a future deadline. |
+| 3 | Maya | Check **My reports** for the deadline. The open maintenance views check for updates every three seconds. |
+| 4 | Sam | Resolve the request, set the equipment condition to **Good**, and add “Tightened the bench bolts.” |
+| 5 | Maya | Confirm that the report now shows **Resolved** and Sam’s note. |
 
-[Sample maintenance CSV](docs/demo/maintenance.csv) · [Dec 14 rehearsal snapshot](docs/demo/revenue.csv)
+To try reviews, sign in as **Evan Reed** in another tab. Each resident can leave one review per gym and edit it later. Staff can hide reviews at gyms in their municipality.
 
-Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting, discovery and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles and the fonts need a network connection; without the fonts the app falls back to system fonts.
+**Stopping the demo clears local data.** The database uses temporary storage. Run `docker compose down` when you’re finished. The next startup recreates the sample dataset. To restart only the app and keep the database running, use `docker compose restart app`.
 
-## Final data model
+## How a report reaches the staff queue
 
-![OpenGym final ERD](docs/final-erd.png)
+1. **React** sends the gym, equipment type, and description to `POST /api/maintenance-requests`. **FastAPI** checks the signed-in resident’s identity and calls the PostgreSQL procedure `submit_maintenance_request`.
+2. **PostgreSQL** checks that the equipment belongs to the gym and rejects reports for equipment with a quantity of zero. A trigger checks that the author is a resident. The procedure returns the new request ID.
+3. **The staff queue** requests updates through the API. Sam sees reports for New York City Parks. Reports for Troy Parks stay in Troy’s queue.
+4. **Resolution** calls `resolve_maintenance_request`. The backend saves the resolution, optional staff note, and optional equipment condition in one transaction. If a write fails, the changes roll back together.
 
-[Download the ERD image](docs/final-erd.png) · [View the editable ERD source](docs/final-erd.md)
+A resident can also use `withdraw_maintenance_request` to withdraw their own open report. Once a request is resolved or withdrawn, staff cannot resolve it again.
 
-The final design contains 11 tables:
+[Resident API](api/resident/router.py) · [Staff API](api/staff/routes.py) · [SQL procedures and triggers](db/migrations/) · [Database checks](db/tests/verify_demo.sql)
 
-| Table | Purpose |
-| --- | --- |
-| users | User accounts, a single role per user, and municipality association |
-| municipalities | Municipal organization and contact details |
-| gyms | Gym locations, accessibility information, and photos |
-| equipment_types | Equipment names and categories |
-| gym_equipment | Equipment types available at each gym, including quantity and overall condition |
-| reviews | User ratings and comments for gyms |
-| maintenance_requests | Reports about equipment at a gym and their resolution status |
-| subscription_plans | Plan names and monthly/annual prices |
-| municipal_subscriptions | Municipality subscriptions, billing cycles, dates, and status |
-| partners | Businesses participating in advertising partnerships |
-| ads | Paid advertisements, fees, campaign dates, and status |
+## Database design
 
-### Relationships and normalization
+[View the final ERD](docs/final-erd.png) · [Read the model and relationships](docs/final-erd.md)
 
-Each municipality can manage multiple gyms and have multiple associated users. Users submit reviews and maintenance requests. The gym_equipment junction table connects gyms and equipment_types using the composite primary key (gym_id, equipment_type_id).
+The `opengym` schema has 11 tables, three stored procedures, and five triggers.
 
-The design targets at least second normal form (2NF): non-key attributes depend on the entire key. In gym_equipment, quantity, condition_status, and updated_at describe the complete gym/equipment-type combination. Plan details and partner details are stored separately from subscriptions and ads.
-
-### Revenue demo
-
-Sign in as Sam and open **Reports & revenue**. Filter by service and choose 3, 6 or 12 months, switch to **Orders by month**, then expand **Monthly figures by service** for exact counts. **Download Tableau workbook** bundles four views with the same aggregate data as **Revenue CSV**. Open the .twbx locally in Tableau. Download again after changes to refresh the snapshot. The web view refreshes automatically.
-
-An order is a new contract, counted once in its start month. Estimated revenue sums month-end contract values through today, with annual plans divided by 12. This covers the staff member’s municipality and platform-wide advertising. The report uses current plan prices and excludes paused or cancelled contracts because the database has no status history. It cannot reconcile cash receipts. Fresh Docker and local rehearsals add historical campaigns and prior monthly plans to disposable PostgreSQL only.
-
-### Revenue streams
-
-- Municipal subscriptions: municipalities select a plan with monthly or annual billing.
-- Paid advertising: partners pay fees for advertisements displayed during a campaign period.
-
-The current model represents subscription and advertising agreements. It does not include a ledger of actual payment transactions.
-
-### Changes from the pitch model
-
-The original pitch model contained seven tables. The final model adds subscription_plans, municipal_subscriptions, partners, and ads. The original municipalities.plan field is replaced by subscription relationships. User names are split into first_name and last_name, location and timestamp fields are shown individually, and equipment condition is labeled condition_status. The single users.role field is retained.
-
-## Rehearsal technology stack
-
-- Frontend: React, Vite, Leaflet, and OpenStreetMap, with the Archivo and IBM Plex Mono fonts from Google Fonts
-- Backend: Python and FastAPI
-- Database: PostgreSQL, accessed through psycopg with raw SQL
-- Reporting: in-app subscription and advertising values, Excel-compatible maintenance CSV
-- Local environment: uv and pgserver with a temporary PostgreSQL instance
-
-## Implementation decisions
-
-- Restrict municipal staff to managing gyms belonging to their municipality. A role field alone does not enforce access control.
-- Reference gym_equipment from maintenance_requests with a composite foreign key on (gym_id, equipment_type_id).
-- Treat condition_status as an overall condition for a gym/equipment-type group. Tracking individual damaged items would require a more detailed inventory model.
-- Define required fields, unique account emails, valid rating ranges, nonnegative quantities/prices, and valid date ranges in SQL migrations.
-- Keep credentials and connection strings out of Git. Store secrets in local environment files or deployment configuration.
-
-## Final demo plan
-
-Build one complete flow on the existing React, FastAPI, and PostgreSQL stack. A resident finds a gym, checks its equipment, posts a review, and reports a problem. A second resident sees the review. A municipal staff member sees the report in their queue and resolves it. The resident sees the new status, and staff exports a report that includes the updated request. Show an active municipal subscription or paid partner ad and explain how OpenGym earns revenue.
-
-### Six owners
-
-Add your name beside your seat when you claim it. Each feature owner builds their screen, API routes, and SQL queries. Owners 1 and 5 handle the shared setup so feature owners can work in separate folders.
-
-| Seat | Owns | Ready for the demo when |
+| Area | Tables | What they record |
 | --- | --- | --- |
-| (Deb). 1. Database and stored procedure | Own `db/`, migrations, demo seed data, the [Deb API contract](<db/Deb API contract.md>), and the [final ERD](docs/final-erd.md). Implement `resolve_maintenance_request` as a PostgreSQL stored procedure. Coordinate migration changes and explain how the junction table meets 2NF. | A fresh database loads the same demo records. The procedure updates the request status and resolution time and rejects requests outside the staff member's municipality. |
-| 2. Gym discovery (Thierno Diallo) | Own `web/src/features/discovery/` and `api/discovery/`. Build the gym list, Leaflet map, and gym details with equipment, condition, and accessibility. Provide links into the review and report screens. | A visitor can find a seeded gym from the map or list and open its equipment details. |
-| (Daniel) 3. Resident reviews and reports | Own `web/src/features/resident/` and `api/resident/`. Build review posting, the public reviews list, maintenance report submission, and the resident's own request history. | Resident A posts a review and Resident B sees it. Resident A submits a report for equipment at the gym and later sees its updated status. |
-| (Tamim) 4. Staff queue and resolution | Own `web/src/features/staff/` and `api/staff/`. Show requests for the signed-in staff member's municipality and call Seat 1's procedure to resolve a request. | Staff resolves a local request. A request for another municipality never appears in the queue, and the API blocks an attempt to resolve it directly. |
-| 5. Sign-in, app setup, and demo environment (Poetence) | Own `web/src/auth/`, `api/auth/`, shared route registration, environment setup, Docker, and deployment. Provide the common auth dependency and a single setup command for teammates. | Two resident accounts and one staff account can sign in. The team can start the app locally with the same seed data and has a working backup if hosting fails. |
-| 6. Reporting, revenue, and rehearsal (Ayub) | Own `web/src/features/reporting/`, `api/reporting/`, and `docs/demo/`. Build a staff report of request counts by gym and status, export it for Excel, and show a seeded subscription and sponsored ad. Own the speaking order, timing, and GitHub Classroom asset links. | The export matches the database after the live resolution. The team can explain both revenue streams and locate the slides, ERDs, SQL, and report in the course repo. |
+| People and places | `users`, `municipalities`, `gyms` | Resident and staff accounts, staff affiliations, and who manages each gym |
+| Equipment | `equipment_types`, `gym_equipment` | The equipment catalog and the stock and condition at each gym |
+| Community | `reviews`, `maintenance_requests` | Ratings, comments, issue reports, assignments, deadlines, and outcomes |
+| Revenue | `subscription_plans`, `municipal_subscriptions`, `partners`, `ads` | Municipal plans and partner advertising contracts |
 
-### Run discovery alone with fixtures
+**Why a junction table?** A gym can have several equipment types, and many gyms can have pull-up bars. In `gym_equipment`, the pair `(gym_id, equipment_type_id)` identifies one row. The quantity and condition depend on both parts of that key. The equipment name depends only on its type, so it lives in `equipment_types`. This avoids a partial dependency and illustrates second normal form (2NF).
 
-Use Node.js 22.12 or newer, then run:
+### Inspect the local database
+
+From the repository root, open the PostgreSQL shell while Compose is running.
 
 ```sh
-cd web
-npm ci
-npm run dev
+docker compose exec db psql -U postgres -d opengym_local
 ```
 
-The app uses sample listings from `web/src/features/discovery/gyms.json` by default. You can search, pick a gym from the list or map, and inspect its equipment and accessibility. The map tiles need internet access.
+Run the following inside `psql` to list tables and procedures, then check the latest reports.
 
-To connect the live API, set `VITE_API_BASE_URL` to the FastAPI origin in `web/.env.local` and restart Vite. The API needs to allow requests from the Vite origin in its CORS configuration.
+```sql
+SET search_path TO opengym;
+\dt
+\dfp
 
-### API contracts
+SELECT request_id, description, status, due_at, resolution_note
+FROM maintenance_requests
+ORDER BY request_id DESC
+LIMIT 5;
+```
 
-The integrated entry points are `api/main.py` and `web/src/main.jsx`. The launcher builds the UI with `VITE_API_BASE_URL=same-origin`. The standalone feature previews remain available for development.
+Use `\d reviews` or `\d maintenance_requests` to see the triggers and constraints on each table. Enter `\q` to exit.
 
-| Owner | Route or call | Minimum contract |
+## Reports and revenue
+
+As Sam, open **Reports & revenue**. The maintenance report groups requests by gym and status and can be downloaded as a CSV.
+
+The revenue dashboard shows estimated revenue and new orders by month. Filter by service and time period, then download the filtered data as a CSV or a packaged Tableau workbook (`.twbx`).
+
+- **Subscriptions** cover the signed-in staff member’s municipality. Annual prices are divided by 12 to estimate monthly revenue.
+- **Advertising** covers partner campaigns across the platform.
+- **Orders** count each contract once, in the month it starts. A yearlong subscription contributes one order and up to 12 months of revenue.
+
+These figures are estimates based on sample contracts. OpenGym does not process payments. [See the reporting query and export code](api/reporting/analytics.py).
+
+## Local and hosted environments
+
+| | Local demo | Hosted app |
 | --- | --- | --- |
-| 5 | `POST /api/auth/login`, `GET /api/me` | Login accepts `email`, `password` and an optional `remember` (default false) and returns `access_token`. Protected routes accept a bearer token. `/api/me` returns `user_id`, `first_name`, `last_name`, `email`, `role` (`resident` or `staff`) and `municipality_id` (null for residents). A token lasts 8 hours, or 30 days with `remember`, and ends early when the account's password changes. The web app keeps a normal session per tab and a remembered one for the whole browser. |
-| 5 | `PATCH /api/me`, `POST /api/me/password` | PATCH accepts `first_name` and `last_name` and returns the updated account; email, role and municipality can't be changed. The password change accepts `current_password` and `new_password` (8–128 characters). A wrong current password returns 403. Success returns a new `access_token` and signs out the account's other sessions. |
-| 5 | `POST /api/auth/register` | Accepts `first_name`, `last_name`, `email` and `password` (8–128 characters) and returns `access_token` with 201. Always creates a resident. A role or municipality in the request is refused (422). An email already in use, ignoring case, returns 409. |
-| 2 | `GET /api/gyms`, `GET /api/gyms/{gym_id}`, `GET /api/equipment-types` | List items contain `gym_id`, `name`, `address`, `latitude`, `longitude`, `average_rating`, and `review_count`. Optional `equipment_type_id` or `category` keeps gyms with that equipment in service (quantity above 0). Optional `lat` and `lng` (both or neither) sort nearest first and add `distance_km`. Detail adds `accessibility_info`, a nullable `photo_url` and an `equipment` array with `equipment_type_id`, `name`, `category`, `quantity`, and `condition_status`. Equipment types lists types in service somewhere, with `category`, for the filter. |
-| 3 | `GET/POST /api/gyms/{gym_id}/reviews` | POST accepts `rating`, `comment` and an optional `photo_url` (an absolute https link to a named host, with no spaces, username or password; blank or null means no photo) and returns the created row. A resident gets one review per gym: a second POST returns 409. GET returns an array of rows with `review_id`, `user_id`, `rating`, `comment`, `photo_url`, `created_at` and nullable `updated_at` (set when the review is edited), newest first, leaving out reviews hidden by staff. An optional `limit` (1–50) returns only the newest rows; gym details uses it for its recent reviews. |
-| 3 | `GET /api/me/gyms/{gym_id}/reviews` | Signed-in residents see public reviews and their own hidden review marked `hidden`. Editing a hidden review keeps it hidden until staff restore it. |
-| 3 | `PUT /api/reviews/{review_id}`, `DELETE /api/reviews/{review_id}` | Only the resident who wrote the review. PUT takes the same body as POST and replaces the rating, comment and photo; it returns the updated row. DELETE returns 204. Someone else's review or a missing one returns 404; staff get 403. |
-| 3 | `POST /api/maintenance-requests`, `GET /api/me/maintenance-requests` | POST accepts `gym_id`, `equipment_type_id`, `description` and an optional `photo_url` (same rules as review photos). It returns the created request. GET returns the resident's requests. A request has `request_id`, `gym_id`, `equipment_type_id`, `description`, `status` (`open`, `resolved` or `withdrawn`), `created_at`, and nullable `resolved_at`, `withdrawn_at` and `photo_url`. |
-| 3 | `POST /api/maintenance-requests/{request_id}/withdraw` | Only the resident who sent the report, while it is open. Calls `withdraw_maintenance_request` and returns the updated request. Someone else's report or a missing one returns 404; a resolved or already withdrawn one returns 409. Staff see withdrawn reports under Withdrawn in the queue and cannot resolve them (Seat 4). |
-| 4 | `POST /api/staff/gyms`, `PATCH /api/staff/gyms/{gym_id}` | Register or edit a gym in the signed-in staff member's municipality: `name`, `address`, `latitude`, `longitude`, `accessibility_info` and an optional https `photo_url` (same rule as review photos). PATCH changes only the fields sent; a null `photo_url` removes the photo. A gym in another municipality returns 404. `GET /api/staff/gyms` returns the same fields. |
-| 4 | `GET /api/staff/assignees`, `PATCH /api/staff/maintenance-requests/{request_id}/schedule` | Staff can assign open repairs to staff in their municipality and set a future deadline. Send `assigned_to_user_id` and/or `due_at` (ISO 8601 with time zone). Send null to clear a field. Residents see the deadline in My reports. |
-| 4 | `GET /api/staff/maintenance-requests/summary` | Returns `{open, resolved, withdrawn}` counts for the signed-in staff member's municipality. The header's Queue badge polls it. |
-| 4 and 1 | `GET /api/staff/maintenance-requests`, `POST /api/staff/maintenance-requests/{request_id}/resolve` | GET returns Seat 3's request fields plus the current equipment condition. Resolve calls `CALL resolve_maintenance_request(request_id, municipality_id)` for the signed-in staff member's municipality. It may also accept `condition_status` (`good`, `fair`, or `poor`) and update the linked equipment in the same transaction. |
-| 6 | `GET /api/staff/reports/maintenance`, `GET /api/staff/reports/maintenance.csv`, `GET /api/staff/revenue`, `GET /api/staff/advertising`, `GET /api/ads/active` | Report rows contain `gym_id`, `gym_name`, `status`, and `request_count`. CSV uses the same rows as JSON. Staff revenue returns the municipality's plan, billing cycle, and price. Staff advertising returns platform-wide fees. Public ads return the partner name and image URL for active campaigns; discovery displays an active sponsored ad. |
+| Application | [Docker Compose](compose.yaml) on port 8039 | [Render](render.yaml) builds the [Dockerfile](Dockerfile) from GitHub |
+| Database | PostgreSQL 16 in a second container | Supabase PostgreSQL over TLS through the session pooler |
+| Sign-in | Sample account picker and local password | Email and password |
+| Data | Resets when the database container stops | Persists independently in Supabase |
 
-The base seed creates two municipalities, Hunter's Point (gym `1`) and Troy (gym `2`), two residents, one staff account for the first municipality, an open request in each municipality, an active subscription, and an active ad. The additive Queens seed adds gyms `3`–`5` to the first municipality. The team shares dummy credentials privately. Every developer runs their own local database. Poetence keeps one resettable demo database for rehearsal.
+The two databases are separate. A report submitted locally appears only in the local staff queue. The Docker build uses Node.js to compile React, then FastAPI serves the compiled frontend and API from one Python container.
 
-### Merge and rehearse
+<details>
+<summary>Deployment and troubleshooting</summary>
 
-The integrated demo runs from `main`. Use the [timed walkthrough](docs/demo/rehearsal.md) to practice the handoffs and verify the database. Keep standalone preview apps and development logins out of the live demo.
+- Check local services with `docker compose ps` and inspect startup errors with `docker compose logs --tail 50 app`. Open the [local health check](http://127.0.0.1:8039/healthz) or [local API explorer](http://127.0.0.1:8039/docs).
+- To connect to an existing Supabase database, use [the environment template](.env.example) to create a private `.env`. Set `OPENGYM_SCHEMA=opengym` and use a backend-only `DATABASE_URL` with `sslmode=require`. Keep credentials out of Git and frontend code.
+- With [uv](https://docs.astral.sh/uv/) installed, run `bash supabase.sh --check` to verify the schema, demo accounts, and permissions. For a new database, see [the setup script](api/supabase.py). Avoid reseeding a shared database.
+- The Render Blueprint generates `OPENGYM_SECRET`. Set `DATABASE_URL` privately in Render and deploy manually. Use the Supabase session pooler for IPv4 connectivity. Check [hosted health](https://opengym-csc336.onrender.com/healthz) after deployment.
 
-Put the live demo URL, slides, final and mid-pitch ERDs, SQL migrations and procedure, and a sample report in the required GitHub Classroom repo or link them from its README. Confirm teammate and instructor access before the demo.
+</details>
 
-## Team workflow
+## CSC 336 team
 
-Use branches and pull requests for application and diagram changes. Keep diagrams under docs/ and update this README when the schema changes. Use the same diagram tool or a shared editable diagram format across the team.
+| Contributor | Area |
+| --- | --- |
+| Deb | PostgreSQL schema, migrations, and stored procedures |
+| Thierno Diallo | Gym discovery, interactive map, and equipment search |
+| Daniel | Resident reviews and maintenance reports |
+| Tamim | Staff queue, repair scheduling, and resolution |
+| Mohammed | Authentication, Docker, and deployment |
+| Ayub | Reporting, revenue, and demo materials |
 
+[Demo visuals](docs/demo/OpenGym-demo-visuals.pdf) · [Sample maintenance report](docs/demo/maintenance.csv) · [Sample revenue report](docs/demo/revenue.csv)
