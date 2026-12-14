@@ -2,7 +2,7 @@
 
 Use the [rehearsal setup](rehearsal.md) before starting. Poetence (Seat 5) hosts the presentation. Read the spoken lines in order. *Italics are actions.* The last section is for questions after the demo.
 
-Show the [journey diagram and revenue snapshot](OpenGym-demo-visuals.pdf) on cue. The [December 13 CSV](revenue.csv) comes from [this read-only query](revenue.sql). It counts new agreements by start month. The schema has no order or payment ledger.
+Show the [journey diagram](OpenGym-demo-visuals.pdf) on page 1. Use the live dashboard for revenue because page 2 predates the rehearsal history. The [December 14 rehearsal CSV](revenue.csv) comes from [this read-only query](revenue.sql). It counts new agreements by start month. The schema has no order or payment ledger.
 
 ## From the map to the gym · 0:00–2:30
 
@@ -80,11 +80,11 @@ I’ll click Export for Excel. That generates a maintenance CSV using the same q
 
 ### 5:30–6:10 · Ayub · Revenue and new agreements
 
-*Show the two live amounts. Switch to page 2 of the demo visuals for the December 13 snapshot.*
+*Open Reports & revenue with All services and Last 12 months. Show the active contracts, then switch to Orders by month and select Advertising.*
 
 Residents use OpenGym for free. The city’s $900 annual plan works out to $75 a month. The platform also earns $125 a month from Hudson Cycle & Repair. Together that’s $200 in monthly contract value.
 
-We track agreements. Here’s when each one started in our sample data. The municipal plan began in January, and the ad campaign began in November. That’s one new agreement per service this year. We don’t record individual payments.
+Over 12 months, our rehearsal data shows $3,100 in estimated revenue across 25 new agreements. Filtering to advertising shows 24 campaigns worth $2,200 over that period. Each agreement counts once when it starts, even if it runs for several months. We don’t track payments.
 
 ### 6:10–6:40 · Poetence · Teamwork and extra credit
 
@@ -140,6 +140,6 @@ React checks the FastAPI endpoints about every three seconds. Once a write commi
 
 ### AYUB · Why does an annual plan show $75?
 
-*Show the subscription, ad and docs/demo/revenue.csv.*
+*Show the subscription, active ad and monthly breakdown.*
 
 We divide the annual price by twelve and count the platform ad once. The monthly counts in revenue.sql use each contract’s start date. These represent new agreements, not paid orders.

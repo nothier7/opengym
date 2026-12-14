@@ -70,7 +70,7 @@ Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three t
 | 5:00–6:10 | Ayub | Show revenue and export maintenance counts |
 | 6:10–7:00 | Poetence | Cover teamwork, extra-credit candidates and the takeaway |
 
-[Sample maintenance CSV](docs/demo/maintenance.csv) · [Contract report](docs/demo/revenue.csv)
+[Sample maintenance CSV](docs/demo/maintenance.csv) · [Dec 14 rehearsal snapshot](docs/demo/revenue.csv)
 
 Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting, discovery and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles and the fonts need a network connection; without the fonts the app falls back to system fonts.
 
@@ -101,6 +101,12 @@ The final design contains 11 tables:
 Each municipality can manage multiple gyms and have multiple associated users. Users submit reviews and maintenance requests. The gym_equipment junction table connects gyms and equipment_types using the composite primary key (gym_id, equipment_type_id).
 
 The design targets at least second normal form (2NF): non-key attributes depend on the entire key. In gym_equipment, quantity, condition_status, and updated_at describe the complete gym/equipment-type combination. Plan details and partner details are stored separately from subscriptions and ads.
+
+### Revenue demo
+
+Sign in as Sam and open **Reports & revenue**. Filter by service and choose 3, 6 or 12 months, switch to **Orders by month**, then expand **Monthly figures by service** for exact counts. **Download Tableau workbook** bundles four views with the same aggregate data as **Revenue CSV**. Open the .twbx locally in Tableau. Download again after changes to refresh the snapshot. The web view refreshes automatically.
+
+An order is a new contract, counted once in its start month. Estimated revenue sums month-end contract values through today, with annual plans divided by 12. This covers the staff member’s municipality and platform-wide advertising. The report uses current plan prices and excludes paused or cancelled contracts because the database has no status history. It cannot reconcile cash receipts. Fresh Docker and local rehearsals add historical campaigns and prior monthly plans to disposable PostgreSQL only.
 
 ### Revenue streams
 

@@ -42,3 +42,7 @@ export async function getReportCsv() {
   const text = lines.map((line) => line.map(quote).join(',')).join('\r\n');
   return new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' });
 }
+
+export const getHistory = signal => json('/api/staff/reports/revenue', signal);
+export const getRevenueFile = async (months, ext, service) =>
+  (await request(`/api/staff/reports/revenue?months=${months}&export=${ext}&service=${service}`)).blob();
