@@ -51,11 +51,13 @@ const requests = [
     request_id: 1, user_id: 1, gym_id: 1, equipment_type_id: 2,
     description: "The left parallel bar moves when you put weight on it.",
     status: "open", created_at: "2026-11-23T16:20:00Z", resolved_at: null,
+    withdrawn_at: null, photo_url: null,
   },
   {
     request_id: 3, user_id: 1, gym_id: 1, equipment_type_id: 1,
     description: "Grip tape is peeling on the lower bar.",
     status: "resolved", created_at: "2026-11-10T13:00:00Z", resolved_at: "2026-11-12T15:30:00Z",
+    withdrawn_at: null, photo_url: null,
   },
 ];
 
@@ -88,8 +90,11 @@ export function postReview(gymId, { rating, comment, photo_url = null }) {
     review_id: Math.max(...reviews.map((r) => r.review_id)) + 1,
     gym_id: Number(gymId), user_id: ME, rating, comment: comment.trim(),
     photo_url: photo_url?.trim() || null,
-    reviewer_name: "Maya B.", created_at: new Date().toISOString(),
+    reviewer_name: "Maya B.", created_at: new Date().toISOString(), updated_at: null,
   };
+  if (reviews.some((r) => r.gym_id === row.gym_id && r.user_id === ME)) {
+    return Promise.reject(new ApiError(409, "You already reviewed this gym. Edit your existing review instead."));
+  }
   reviews.push(row);
   return delay(strip(row));
 }
@@ -99,7 +104,9 @@ const NOT_MINE = () => Promise.reject(new ApiError(404, "That review was not fou
 export function updateReview(reviewId, { rating, comment, photo_url = null }) {
   const row = reviews.find((r) => r.review_id === reviewId && r.user_id === ME);
   if (!row) return NOT_MINE();
-  Object.assign(row, { rating, comment: comment.trim(), photo_url: photo_url?.trim() || null });
+  Object.assign(row, {
+    rating, comment: comment.trim(), photo_url: photo_url?.trim() || null, updated_at: new Date().toISOString(),
+  });
   return delay(strip(row));
 }
 
@@ -110,7 +117,7 @@ export function deleteReview(reviewId) {
   return delay(null);
 }
 
-export function postMaintenanceRequest({ gym_id, equipment_type_id, description }) {
+export function postMaintenanceRequest({ gym_id, equipment_type_id, description, photo_url = null }) {
   const gym = gyms[gym_id];
   if (!gym) return Promise.reject(new ApiError(404, `Gym ${gym_id} was not found.`));
   if (!gym.equipment.some((e) => e.equipment_type_id === equipment_type_id)) {
@@ -120,8 +127,17 @@ export function postMaintenanceRequest({ gym_id, equipment_type_id, description 
     request_id: Math.max(...requests.map((r) => r.request_id)) + 1,
     user_id: ME, gym_id, equipment_type_id, description: description.trim(),
     status: "open", created_at: new Date().toISOString(), resolved_at: null,
+    withdrawn_at: null, photo_url: photo_url?.trim() || null,
   };
   requests.push(row);
+  return delay(withNames(row));
+}
+
+export function withdrawMaintenanceRequest(requestId) {
+  const row = requests.find((r) => r.request_id === requestId && r.user_id === ME);
+  if (!row) return Promise.reject(new ApiError(404, "That report was not found among your reports."));
+  if (row.status !== "open") return Promise.reject(new ApiError(409, `This report is already ${row.status}.`));
+  Object.assign(row, { status: "withdrawn", withdrawn_at: new Date().toISOString() });
   return delay(withNames(row));
 }
 

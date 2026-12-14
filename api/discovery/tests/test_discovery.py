@@ -79,7 +79,8 @@ def test_out_of_service_equipment_does_not_match(client, db_url):
     with psycopg.connect(db_url, autocommit=True) as conn:
         conn.execute("UPDATE gym_equipment SET quantity = 0 WHERE gym_id = 1 AND equipment_type_id = 3")
     assert ids(client.get("/api/gyms", params={"equipment_type_id": 3})) == [4, 5]
-    assert client.get("/api/equipment-types").json()[-1]["name"] == "Pull-up bars"
+    # Still in service at the Queens gyms, so the filter keeps offering it.
+    assert "Sit-up bench" in {t["name"] for t in client.get("/api/equipment-types").json()}
 
 
 def test_nearest_first_with_distance(client):
@@ -128,3 +129,13 @@ def test_ratings_stay_on_filtered_and_nearby_lists(client):
         for gym in client.get("/api/gyms", params=params).json():
             assert gym["review_count"] == plain[gym["gym_id"]]["review_count"]
             assert gym["average_rating"] == plain[gym["gym_id"]]["average_rating"]
+
+
+def test_hidden_reviews_do_not_count_toward_ratings(client, db_url):
+    """Staff moderation (migration 005) hides a review from the averages too."""
+    before = {g["gym_id"]: g for g in client.get("/api/gyms").json()}[1]
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute("UPDATE reviews SET hidden_at = now(), hidden_by = 3 WHERE gym_id = 1")
+    after = {g["gym_id"]: g for g in client.get("/api/gyms").json()}[1]
+    assert before["review_count"] >= 1
+    assert after["review_count"] == 0 and after["average_rating"] is None

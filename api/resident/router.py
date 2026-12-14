@@ -8,6 +8,10 @@ Routes (field names follow the README contract; extra display fields are marked)
     DELETE /api/reviews/{review_id}        the resident who wrote it
     POST /api/maintenance-requests         signed-in resident
     GET  /api/me/maintenance-requests      signed-in resident
+    POST /api/maintenance-requests/{request_id}/withdraw
+                                           the resident who reported it, while open
+
+Reviews hidden by staff moderation (migration 005) are left out of the public list.
 
 The user ID always comes from the signed-in account, never from the request body.
 """
@@ -15,6 +19,7 @@ The user ID always comes from the signed-in account, never from the request body
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -57,6 +62,7 @@ class ReviewOut(BaseModel):
     comment: str
     photo_url: str | None
     created_at: datetime
+    updated_at: datetime | None  # set by the database when the review is edited
     reviewer_name: str  # extra: "Maya B." for display
 
 
@@ -64,6 +70,7 @@ class MaintenanceRequestIn(BaseModel):
     gym_id: int
     equipment_type_id: int
     description: str = Field(min_length=1, max_length=MAX_TEXT)
+    photo_url: PhotoUrl = None  # optional link to a photo of the problem
 
     @field_validator("description")
     @classmethod
@@ -79,9 +86,11 @@ class MaintenanceRequestOut(BaseModel):
     gym_id: int
     equipment_type_id: int
     description: str
-    status: str
+    status: Literal["open", "resolved", "withdrawn"]
     created_at: datetime
     resolved_at: datetime | None
+    withdrawn_at: datetime | None
+    photo_url: str | None
     resolution_note: str | None = None  # staff's note when resolving (Seat 4)
     gym_name: str  # extra
     equipment_name: str  # extra
@@ -90,13 +99,13 @@ class MaintenanceRequestOut(BaseModel):
 # ---------- SQL ----------
 
 REVIEW_COLUMNS = """
-    r.review_id, r.user_id, r.rating, r.comment, r.photo_url, r.created_at,
+    r.review_id, r.user_id, r.rating, r.comment, r.photo_url, r.created_at, r.updated_at,
     u.first_name || ' ' || left(u.last_name, 1) || '.' AS reviewer_name
 """
 
 REQUEST_COLUMNS = """
     m.request_id, m.gym_id, m.equipment_type_id, m.description, m.status,
-    m.created_at, m.resolved_at, m.resolution_note,
+    m.created_at, m.resolved_at, m.withdrawn_at, m.photo_url, m.resolution_note,
     g.name AS gym_name, e.name AS equipment_name
 """
 
@@ -247,6 +256,13 @@ def create_maintenance_request(
             422,
             "That equipment is out of service at this gym.",
         ) from None
+    if body.photo_url is not None:
+        # The submission procedure (Seat 1) takes no photo, so attach it in the
+        # same transaction: the report and its photo are saved together or not at all.
+        conn.execute(
+            "UPDATE maintenance_requests SET photo_url = %s WHERE request_id = %s",
+            (body.photo_url, result["new_request_id"]),
+        )
     created = conn.execute(
         f"""SELECT {REQUEST_COLUMNS}
               FROM maintenance_requests m
@@ -275,3 +291,44 @@ def list_my_maintenance_requests(
         """,
         (user["user_id"],),
     ).fetchall()
+
+
+REQUEST_NOT_FOUND = "That report was not found among your reports."
+
+
+@router.post("/maintenance-requests/{request_id}/withdraw", response_model=MaintenanceRequestOut)
+def withdraw_maintenance_request(
+    request_id: int,
+    user: dict = Depends(require_resident),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Take back the signed-in resident's own open report, e.g. one sent by mistake.
+
+    Someone else's report gets the same 404 as a missing one. A report that is
+    already resolved or withdrawn gets 409.
+    """
+    row = conn.execute(
+        "SELECT status FROM maintenance_requests WHERE request_id = %s AND user_id = %s FOR UPDATE",
+        (request_id, user["user_id"]),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, REQUEST_NOT_FOUND)
+    if row["status"] != "open":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This report is already {row['status']}.")
+    # The row is locked, so a staff resolve waits for this to finish.
+    try:
+        conn.execute("CALL withdraw_maintenance_request(%s, %s)", (request_id, user["user_id"]))
+    except psycopg.errors.RaiseException:
+        # Staff resolved it between the check above and this call.
+        conn.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This report is no longer open.") from None
+    withdrawn = conn.execute(
+        f"""SELECT {REQUEST_COLUMNS}
+              FROM maintenance_requests m
+              JOIN gyms g ON g.gym_id = m.gym_id
+              JOIN equipment_types e ON e.equipment_type_id = m.equipment_type_id
+             WHERE m.request_id = %s""",
+        (request_id,),
+    ).fetchone()
+    conn.commit()
+    return withdrawn

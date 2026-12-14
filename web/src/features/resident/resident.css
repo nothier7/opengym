@@ -241,6 +241,11 @@
 .og-res-badge.new { border-color: var(--accent); background: var(--accent); color: var(--paper); }
 .og-res-badges { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .og-res-item-new { box-shadow: inset 4px 0 0 var(--accent); }
+.og-res-badge.withdrawn { background: transparent; color: var(--muted); }
+.og-res-item-withdrawn .og-res-body { color: var(--muted); }
+.og-res-edited { font-style: italic; }
+.og-res-reviewed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.og-res-reviewed p { margin: 0; max-width: 46ch; }
 
 /* ---------- Small screens ---------- */
 
