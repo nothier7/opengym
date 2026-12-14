@@ -4,13 +4,15 @@ OpenGym is a CSC 336 Database Systems group project for discovering free outdoor
 
 ## Project status
 
-The rehearsal build connects React, FastAPI and PostgreSQL. It includes gym discovery, resident reviews and maintenance reports, the municipal queue, revenue reporting and CSV export.
+The rehearsal build connects React, FastAPI and PostgreSQL. It includes resident sign-up, gym discovery with an equipment filter and Near me sorting, resident reviews with optional photo links, maintenance reports, the municipal queue with an open-request badge, staff equipment and gym listings, revenue reporting and CSV export.
+
+The web app uses the Trail Topo design. On phones, Explore switches between a list and a full-screen map instead of showing both.
 
 ### Seat 5 setup
 
 Run **`docker compose up --build --wait`** from the repo root for the self-contained backup. Open [OpenGym on port 8039](http://127.0.0.1:8039/) in three tabs. Choose Maya, Evan and Sam. The local-only password is `LocalGymDemoOnly`. The database is private to Compose. It uses temporary storage and resets when the database container stops. Stopping only the web app preserves data while the database keeps running.
 
-Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work. The app supports discovery, reviews, issue reporting and resolution. Staff can add existing equipment types to their own gyms and change quantity and condition on the Equipment page. Quantity 0 marks equipment out of service, so residents can’t report it. Staff cannot edit gym listings or create new equipment types.
+Use the [schema and feature audit](docs/schema-audit.md) to see which pitch features work. The app supports discovery, reviews, issue reporting and resolution. Staff can add existing equipment types to their own gyms and change quantity and condition on the Equipment page. Quantity 0 marks equipment out of service, so residents can’t report it. Staff register and edit gyms in their own municipality on the Listings page. They cannot create new equipment types.
 
 ### Render deployment
 
@@ -70,7 +72,7 @@ Open [OpenGym](http://127.0.0.1:8036/). Sign in as Maya, Evan and Sam in three t
 
 [Sample maintenance CSV](docs/demo/maintenance.csv) · [Contract report](docs/demo/revenue.csv)
 
-Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles need a network connection.
+Run `bash rehearse.sh --test` for the SQL, resident, staff, reporting and full-flow checks in a separate disposable database. The launcher needs internet on the first run for dependencies. OpenStreetMap tiles and the fonts need a network connection; without the fonts the app falls back to system fonts.
 
 ## Final data model
 
@@ -113,7 +115,7 @@ The original pitch model contained seven tables. The final model adds subscripti
 
 ## Rehearsal technology stack
 
-- Frontend: React, Vite, Leaflet, and OpenStreetMap
+- Frontend: React, Vite, Leaflet, and OpenStreetMap, with the Archivo and IBM Plex Mono fonts from Google Fonts
 - Backend: Python and FastAPI
 - Database: PostgreSQL, accessed through psycopg with raw SQL
 - Reporting: in-app subscription and advertising values, Excel-compatible maintenance CSV
