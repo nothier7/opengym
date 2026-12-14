@@ -121,6 +121,34 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 .status-open { background: var(--poor-bg); color: var(--poor); }
 .status-resolved { background: var(--good-bg); color: var(--good); }
+.status-withdrawn { background: var(--canvas); color: var(--muted); }
+.status-hidden { background: var(--poor-bg); color: var(--poor); }
+
+.resolution-note {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--good);
+  background: var(--good-bg);
+}
+.resolution-note-field {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.resolution-note-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+.review-hidden .request-description { color: var(--muted); }
 
 .request-description { margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--accent-bright); }
 .request-meta { margin-top: 8px; color: var(--muted); font-size: 0.82rem; }

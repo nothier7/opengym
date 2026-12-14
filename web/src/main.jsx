@@ -6,6 +6,7 @@ import { GymReviews, MyRequests, ReportProblemForm, ReportsLink } from './featur
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
 import { StaffEquipmentPage } from './features/staff/StaffEquipmentPage.jsx';
 import { StaffListingsPage } from './features/staff/StaffListingsPage.jsx';
+import { StaffReviewsPage } from './features/staff/StaffReviewsPage.jsx';
 import { QueueLink, forgetQueueCount } from './features/staff/QueueBadge.jsx';
 import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
@@ -15,7 +16,7 @@ import { getSession, onKeptSessionChange, request, setSession } from './auth/ses
 import './shell.css';
 
 const readOnly = import.meta.env.VITE_PREVIEW === '1';
-const STAFF_PAGES = ['/queue', '/equipment', '/listings', '/revenue'];
+const STAFF_PAGES = ['/queue', '/equipment', '/listings', '/reviews', '/revenue'];
 const AUTH_PAGES = ['/login', '/signup'];
 
 function App() {
@@ -65,6 +66,7 @@ function App() {
         <QueueLink current={page === 'queue'} />
         <a href="#/equipment" aria-current={page === 'equipment' ? 'page' : undefined}>Equipment</a>
         <a href="#/listings" aria-current={page === 'listings' ? 'page' : undefined}>Listings</a>
+        <a href="#/reviews" aria-current={page === 'reviews' ? 'page' : undefined}>Reviews</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
       {user && <a href="#/account" aria-current={page === 'account' ? 'page' : undefined}>
@@ -79,6 +81,7 @@ function App() {
   if (page === 'queue' && staff) return <StaffQueuePage header={header} />;
   if (page === 'equipment' && staff) return <StaffEquipmentPage header={header} />;
   if (page === 'listings' && staff) return <StaffListingsPage header={header} />;
+  if (page === 'reviews' && staff) return <StaffReviewsPage header={header} />;
   let content;
   const staffOnly = STAFF_PAGES.includes('/' + page);
   const residentOnly = page === 'reports' || action === 'report';

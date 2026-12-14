@@ -32,11 +32,15 @@ export async function listStaffRequests(signal) {
   return demoRows.map((row) => ({ ...row }));
 }
 
-export async function resolveStaffRequest(requestId, conditionStatus) {
+export async function resolveStaffRequest(requestId, conditionStatus, resolutionNote) {
+  const note = resolutionNote?.trim() || null;
   if (!usesDemoData) {
+    const body = {};
+    if (conditionStatus) body.condition_status = conditionStatus;
+    if (note) body.resolution_note = note;
     return request(`/api/staff/maintenance-requests/${requestId}/resolve`, {
       method: 'POST',
-      body: conditionStatus ? { condition_status: conditionStatus } : undefined,
+      body: Object.keys(body).length ? body : undefined,
     });
   }
   const row = demoRows.find((item) => item.request_id === requestId);
@@ -44,6 +48,7 @@ export async function resolveStaffRequest(requestId, conditionStatus) {
   if (row.status !== 'open') throw new StaffApiError(409, 'Request is already resolved.');
   row.status = 'resolved';
   row.resolved_at = new Date().toISOString();
+  row.resolution_note = note;
   if (conditionStatus) row.condition_status = conditionStatus;
   return { ...row };
 }
@@ -98,4 +103,13 @@ export function getQueueSummary(signal) {
 export const QUEUE_CHANGED = 'opengym:queue-changed';
 export function announceQueueChange() {
   window.dispatchEvent(new Event(QUEUE_CHANGED));
+}
+
+// Review moderation at the staff member's gyms (needs the API).
+export function listStaffReviews(signal) {
+  return request('/api/staff/reviews', { signal });
+}
+
+export function setReviewHidden(reviewId, hidden) {
+  return request(`/api/staff/reviews/${reviewId}/${hidden ? 'hide' : 'unhide'}`, { method: 'POST' });
 }

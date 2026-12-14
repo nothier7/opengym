@@ -84,6 +84,11 @@ export default function MyRequests({ gymHref = (id) => `/gyms/${id}`, userId = n
               Report #{r.request_id} · Reported {formatDate(r.created_at)}
               {r.resolved_at && <> · Resolved {formatDate(r.resolved_at)}</>}
             </p>
+            {r.resolution_note && (
+              <p className="og-res-body og-res-note">
+                <strong>From the parks department:</strong> {r.resolution_note}
+              </p>
+            )}
           </li>
           );
         })}

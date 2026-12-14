@@ -8,11 +8,21 @@ import './staff.css';
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const formatDate = (value) => dateFormat.format(new Date(value));
 const CONDITIONS = ['good', 'fair', 'poor'];
+const MAX_NOTE = 1000;
+const VIEWS = { open: 'Open', resolved: 'Resolved', withdrawn: 'Withdrawn' };
+const EMPTY = {
+  open: 'No open requests. Everything’s been handled.',
+  resolved: 'No resolved requests yet.',
+  withdrawn: 'No requests have been withdrawn.',
+};
 
 function errorMessage(error) {
   if (error.status === 403) return 'Only municipal staff can resolve requests.';
   if (error.status === 404) return 'This request is no longer in your queue.';
-  if (error.status === 409) return 'This request was already resolved.';
+  if (error.status === 409) {
+    return /withdrew/i.test(error.message) ? 'The resident withdrew this request.' : 'This request was already resolved.';
+  }
+  if (error.status === 422) return 'Check the resolution note: up to 1,000 characters.';
   return 'The request couldn’t be resolved. Try again.';
 }
 
@@ -21,15 +31,17 @@ function RequestCard({ request, onResolved, onStale }) {
   const [condition, setCondition] = useState(
     CONDITIONS.includes(request.condition_status) ? request.condition_status : 'fair',
   );
+  const [note, setNote] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const isOpen = request.status === 'open';
+  const noteId = `resolution-note-${request.request_id}`;
 
   async function resolve() {
     setPending(true);
     setError(null);
     try {
-      onResolved(await resolveStaffRequest(request.request_id, condition));
+      onResolved(await resolveStaffRequest(request.request_id, condition, note));
     } catch (failure) {
       setConfirming(false);
       // 404/409 mean the server's view changed: reload so the queue matches it,
@@ -49,14 +61,18 @@ function RequestCard({ request, onResolved, onStale }) {
           <p className="muted">{request.gym_name}</p>
         </div>
         <span className={`status-badge status-${request.status}`}>
-          {isOpen ? 'Open' : 'Resolved'}
+          {VIEWS[request.status] ?? request.status}
         </span>
       </div>
       <p className="request-description">{request.description}</p>
       <p className="request-meta">
         Request #{request.request_id} · Reported {formatDate(request.created_at)}
         {request.resolved_at && <> · Resolved {formatDate(request.resolved_at)}</>}
+        {request.withdrawn_at && <> · Withdrawn by the resident {formatDate(request.withdrawn_at)}</>}
       </p>
+      {request.resolution_note && (
+        <p className="resolution-note"><strong>Resolution note:</strong> {request.resolution_note}</p>
+      )}
       {error && <p className="request-error" role="alert">{error}</p>}
       {isOpen && (
         <div className="request-actions">
@@ -69,6 +85,12 @@ function RequestCard({ request, onResolved, onStale }) {
                     <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>
                   ))}
                 </select>
+              </label>
+              <label className="resolution-note-field" htmlFor={noteId}>
+                Resolution note <span className="muted">(optional, the resident sees it)</span>
+                <textarea id={noteId} value={note} maxLength={MAX_NOTE} rows={2}
+                  placeholder="For example: tightened both bolts on the left bar."
+                  onChange={(event) => setNote(event.target.value)} />
               </label>
               <span>Resolve the request and save this equipment condition.</span>
               <button type="button" className="button-primary" onClick={resolve} disabled={pending}>
@@ -122,7 +144,8 @@ export function StaffQueuePage({ header }) {
     setReloadKey((key) => key + 1);
     setRequests((rows) => rows.map((row) => (row.request_id === updated.request_id ? updated : row)));
     setNotice(
-      `Request #${updated.request_id} resolved. Equipment condition: ${updated.condition_status}.`,
+      `Request #${updated.request_id} resolved. Equipment condition: ${updated.condition_status}.`
+      + (updated.resolution_note ? ' Note saved for the resident.' : ''),
     );
   }
 
@@ -131,8 +154,8 @@ export function StaffQueuePage({ header }) {
     setReloadKey((key) => key + 1);
   }
 
-  const counts = { open: 0, resolved: 0 };
-  for (const row of requests ?? []) counts[row.status] += 1;
+  const counts = { open: 0, resolved: 0, withdrawn: 0 };
+  for (const row of requests ?? []) if (row.status in counts) counts[row.status] += 1;
   const visible = (requests ?? []).filter((row) => row.status === view);
 
   // Keep the header badge in step with this page, which refreshes more often:
@@ -157,10 +180,10 @@ export function StaffQueuePage({ header }) {
           </div>
           <div className="staff-toolbar">
             <div className="view-switch" role="group" aria-label="Show requests">
-              {['open', 'resolved'].map((name) => (
+              {Object.keys(VIEWS).map((name) => (
                 <button key={name} type="button" aria-pressed={view === name}
                   onClick={() => setView(name)}>
-                  {name === 'open' ? 'Open' : 'Resolved'}
+                  {VIEWS[name]}
                   {requests && <span className="count">{counts[name]}</span>}
                 </button>
               ))}
@@ -175,7 +198,7 @@ export function StaffQueuePage({ header }) {
           {!requests && !loadError && <p role="status">Loading requests…</p>}
           {requests && !visible.length && (
             <p className="empty" role="status">
-              {view === 'open' ? 'No open requests. Everything’s been handled.' : 'No resolved requests yet.'}
+              {EMPTY[view]}
             </p>
           )}
           <ul className="request-list">
