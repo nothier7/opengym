@@ -130,6 +130,11 @@ function RequestItem({ request: r, fresh, gymHref, onWithdrawn }) {
         {r.resolved_at && <> · Resolved {formatDate(r.resolved_at)}</>}
         {r.withdrawn_at && <> · Withdrawn {formatDate(r.withdrawn_at)}</>}
       </p>
+      {r.status === "open" && r.due_at && (
+        <p className="og-res-body og-res-note">
+          Repair due <time dateTime={r.due_at}>{formatDate(r.due_at)}</time>
+        </p>
+      )}
       {r.resolution_note && (
         <p className="og-res-body og-res-note">
           <strong>From the parks department:</strong> {r.resolution_note}

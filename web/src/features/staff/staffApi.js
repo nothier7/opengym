@@ -32,6 +32,23 @@ export async function listStaffRequests(signal) {
   return demoRows.map((row) => ({ ...row }));
 }
 
+const demoStaff = [{ user_id: 3, name: 'Sam Patel' }];
+
+export async function listAssignees(signal) {
+  return usesDemoData ? demoStaff : request('/api/staff/assignees', { signal });
+}
+
+export async function scheduleRepair(id, changes) {
+  if (!usesDemoData) {
+    return request(`/api/staff/maintenance-requests/${id}/schedule`, { method: 'PATCH', body: changes });
+  }
+  const row = demoRows.find((item) => item.request_id === id);
+  if (!row || row.status !== 'open') throw new StaffApiError(409, 'Only open requests can be scheduled.');
+  Object.assign(row, changes);
+  row.assignee_name = demoStaff.find((s) => s.user_id === row.assigned_to_user_id)?.name ?? null;
+  return { ...row };
+}
+
 export async function resolveStaffRequest(requestId, conditionStatus, resolutionNote) {
   const note = resolutionNote?.trim() || null;
   if (!usesDemoData) {

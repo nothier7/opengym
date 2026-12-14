@@ -90,6 +90,7 @@ class MaintenanceRequestOut(BaseModel):
     created_at: datetime
     resolved_at: datetime | None
     withdrawn_at: datetime | None
+    due_at: datetime | None
     photo_url: str | None
     resolution_note: str | None = None  # staff's note when resolving (Seat 4)
     gym_name: str  # extra
@@ -105,7 +106,7 @@ REVIEW_COLUMNS = """
 
 REQUEST_COLUMNS = """
     m.request_id, m.gym_id, m.equipment_type_id, m.description, m.status,
-    m.created_at, m.resolved_at, m.withdrawn_at, m.photo_url, m.resolution_note,
+    m.created_at, m.resolved_at, m.withdrawn_at, m.photo_url, m.resolution_note, m.due_at,
     g.name AS gym_name, e.name AS equipment_name
 """
 
