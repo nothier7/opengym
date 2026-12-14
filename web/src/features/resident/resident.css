@@ -217,6 +217,7 @@
 .og-res-person .og-res-small { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; }
 .og-res-body { margin-top: 10px; white-space: pre-wrap; }
 .og-res-list .og-res-body { padding-left: 14px; border-left: 3px solid var(--accent-bright); }
+.og-res-list .og-res-note { border-left-color: var(--good); background: var(--good-bg); padding: 8px 12px; }
 
 /* ---------- Reports ---------- */
 

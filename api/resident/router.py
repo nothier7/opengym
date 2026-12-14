@@ -82,6 +82,7 @@ class MaintenanceRequestOut(BaseModel):
     status: str
     created_at: datetime
     resolved_at: datetime | None
+    resolution_note: str | None = None  # staff's note when resolving (Seat 4)
     gym_name: str  # extra
     equipment_name: str  # extra
 
@@ -95,7 +96,7 @@ REVIEW_COLUMNS = """
 
 REQUEST_COLUMNS = """
     m.request_id, m.gym_id, m.equipment_type_id, m.description, m.status,
-    m.created_at, m.resolved_at,
+    m.created_at, m.resolved_at, m.resolution_note,
     g.name AS gym_name, e.name AS equipment_name
 """
 
@@ -122,6 +123,7 @@ def list_reviews(
           FROM reviews AS r
           JOIN users AS u ON u.user_id = r.user_id
          WHERE r.gym_id = %s
+           AND r.hidden_at IS NULL  -- hidden by staff moderation (Seat 4)
          ORDER BY r.created_at DESC, r.review_id DESC
          LIMIT %s
         """,

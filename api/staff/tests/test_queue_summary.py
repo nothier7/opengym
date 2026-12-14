@@ -32,20 +32,20 @@ def report(db, gym_id, equipment_type_id, user_id=1):
 
 
 def test_counts_only_own_municipality(client, sign_in_as):
-    assert client.get(SUMMARY).json() == {"open": 1, "resolved": 0}
+    assert client.get(SUMMARY).json() == {"open": 1, "resolved": 0, "withdrawn": 0}
     sign_in_as(*TROY)
-    assert client.get(SUMMARY).json() == {"open": 1, "resolved": 0}
+    assert client.get(SUMMARY).json() == {"open": 1, "resolved": 0, "withdrawn": 0}
 
 
 def test_new_report_raises_open_count_and_other_city_does_not(client, db):
     report(db, 1, 3)
     report(db, 2, 1, user_id=2)
-    assert client.get(SUMMARY).json() == {"open": 2, "resolved": 0}
+    assert client.get(SUMMARY).json() == {"open": 2, "resolved": 0, "withdrawn": 0}
 
 
 def test_resolving_moves_a_request_to_resolved(client):
     assert client.post("/api/staff/maintenance-requests/1/resolve").status_code == 200
-    assert client.get(SUMMARY).json() == {"open": 0, "resolved": 1}
+    assert client.get(SUMMARY).json() == {"open": 0, "resolved": 1, "withdrawn": 0}
 
 
 def test_matches_the_queue(client, db):
@@ -56,6 +56,7 @@ def test_matches_the_queue(client, db):
     assert summary == {
         "open": sum(r["status"] == "open" for r in rows),
         "resolved": sum(r["status"] == "resolved" for r in rows),
+        "withdrawn": sum(r["status"] == "withdrawn" for r in rows),
     }
 
 
@@ -66,4 +67,4 @@ def test_residents_cannot_read_counts(client, sign_in_as):
 
 def test_municipality_without_requests_counts_zero(client, sign_in_as):
     sign_in_as(98, "staff", 3)
-    assert client.get(SUMMARY).json() == {"open": 0, "resolved": 0}
+    assert client.get(SUMMARY).json() == {"open": 0, "resolved": 0, "withdrawn": 0}

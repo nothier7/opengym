@@ -12,11 +12,12 @@ from api.staff.db import get_conn
 router = APIRouter(prefix="/api", tags=["discovery"])
 COLUMNS = "g.gym_id, g.name, g.address, g.latitude, g.longitude"
 # Average rating and review count for each gym in the list (Seat 1).
+# Reviews hidden by staff moderation (Seat 4) don't count.
 RATING = """
     (SELECT ROUND(AVG(r.rating)::numeric, 1)::float8
-       FROM reviews AS r WHERE r.gym_id = g.gym_id) AS average_rating,
+       FROM reviews AS r WHERE r.gym_id = g.gym_id AND r.hidden_at IS NULL) AS average_rating,
     (SELECT COUNT(*)::integer
-       FROM reviews AS r WHERE r.gym_id = g.gym_id) AS review_count
+       FROM reviews AS r WHERE r.gym_id = g.gym_id AND r.hidden_at IS NULL) AS review_count
 """
 
 # Great-circle distance in kilometres (haversine) from %(lat)s, %(lng)s.
