@@ -11,7 +11,7 @@ import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
 import { Signup } from './auth/Signup.jsx';
 import { Account } from './auth/Account.jsx';
-import { request, setSession } from './auth/session.js';
+import { getSession, onKeptSessionChange, request, setSession } from './auth/session.js';
 import './shell.css';
 
 const readOnly = import.meta.env.VITE_PREVIEW === '1';
@@ -21,7 +21,7 @@ const AUTH_PAGES = ['/login', '/signup'];
 function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || '/');
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(!readOnly && Boolean(sessionStorage.getItem('og.session')));
+  const [loading, setLoading] = useState(!readOnly && Boolean(getSession()));
   const [returnTo, setReturnTo] = useState('/');
   useEffect(() => {
     function change() {
@@ -37,12 +37,15 @@ function App() {
     window.addEventListener('hashchange', change);
     window.addEventListener('opengym:expired', expired);
     if (readOnly) setSession(null);
-    else if (sessionStorage.getItem('og.session')) {
+    else if (getSession()) {
       request('/me').then(setUser).catch(() => setSession(null)).finally(() => setLoading(false));
     }
+    // Another tab signed in or out of the session kept for this device.
+    const stopFollowing = onKeptSessionChange(() => location.reload());
     return () => {
       window.removeEventListener('hashchange', change);
       window.removeEventListener('opengym:expired', expired);
+      stopFollowing();
     };
   }, []);
   if (loading) return <p role="status">Opening OpenGym…</p>;

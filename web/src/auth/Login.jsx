@@ -19,9 +19,10 @@ export function Login({ onLogin, onCreateAccount }) {
     setError('');
     const values = Object.fromEntries(new FormData(event.currentTarget));
     if (demoEmail) values.email = demoEmail;
+    const remember = values.remember === 'on';
     try {
-      const { access_token } = await request('/auth/login', values);
-      setSession(access_token);
+      const { access_token } = await request('/auth/login', { ...values, remember });
+      setSession(access_token, remember);
       onLogin(await request('/me'));
     } catch (err) {
       setSession(null);
@@ -42,6 +43,11 @@ export function Login({ onLogin, onCreateAccount }) {
       {!demoEmail &&
         <label>Email<input name="email" type="email" autoComplete="username" required /></label>}
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+      <label className="og-login-check">
+        <input name="remember" type="checkbox" aria-describedby="login-remember-hint" />
+        <span>Keep me signed in</span>
+        <small id="login-remember-hint">For 30 days on this device. Skip this on a shared computer.</small>
+      </label>
       {error && <p role="alert">{error}</p>}
       <button className="button-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
