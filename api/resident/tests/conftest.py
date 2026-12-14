@@ -16,7 +16,11 @@ from fastapi.testclient import TestClient
 
 REPO = Path(__file__).resolve().parents[3]
 # Every migration in order, so new ones (e.g. 004) are always under test.
-SQL_FILES = [*sorted((REPO / "db/migrations").glob("*.sql")), REPO / "db/seeds/demo_seed.sql"]
+SQL_FILES = [
+    *sorted((REPO / "db/migrations").glob("*.sql")),
+    REPO / "db/seeds/demo_seed.sql",
+    REPO / "db/seeds/queens_gyms.sql",
+]
 
 MAYA, EVAN, SAM_STAFF = 1, 2, 3
 

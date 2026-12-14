@@ -16,8 +16,36 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLES = {"municipalities", "users", "gyms", "gym_equipment", "equipment_types",
           "maintenance_requests", "reviews", "partners", "ads", "subscription_plans",
           "municipal_subscriptions"}
-PROCEDURES = {"submit_maintenance_request", "resolve_maintenance_request"}
-TRIGGERS = {"reviews_resident_only", "requests_resident_only"}
+PROCEDURES = {
+    "submit_maintenance_request",
+    "resolve_maintenance_request",
+    "withdraw_maintenance_request",
+}
+TRIGGERS = {
+    "reviews_resident_only",
+    "requests_resident_only",
+    "reviews_stamp_edit_time",
+    "reviews_local_staff_moderation",
+    "maintenance_requests_local_staff_assignee",
+}
+REQUIRED_COLUMNS = {
+    "reviews": {"updated_at", "hidden_at", "hidden_by"},
+    "maintenance_requests": {
+        "resolution_note", "photo_url", "withdrawn_at", "assigned_to_user_id", "due_at",
+    },
+}
+REQUIRED_CONSTRAINTS = {
+    "reviews_user_gym_unique",
+    "reviews_hidden_actor_pair_check",
+    "maintenance_requests_resolution_note_status_check",
+}
+REQUIRED_PRIVILEGES = {
+    "reviews": {"UPDATE", "DELETE"},
+    "users": {"UPDATE"},
+    "equipment_types": {"INSERT"},
+    "gym_equipment": {"DELETE"},
+    "maintenance_requests": {"UPDATE"},
+}
 # Migration 004 replaces the submission procedure from 003 under the same name,
 # so check its body for the out-of-service rule, not only that it exists.
 OUT_OF_SERVICE_RULE = """
@@ -60,6 +88,7 @@ def initialize(conn, password):
         conn.execute(migration.read_text())
     conn.execute("REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA opengym FROM PUBLIC")
     conn.execute((ROOT / "db/seeds/demo_seed.sql").read_text())
+    conn.execute((ROOT / "db/seeds/queens_gyms.sql").read_text())
     for user_id in (1, 2, 3):
         conn.execute("UPDATE users SET password_hash = %s WHERE user_id = %s",
                      (passwords.hash(password), user_id))
@@ -77,6 +106,33 @@ def check(conn, *, preview=False):
             missing_items.extend(sorted(missing))
     if "submit_maintenance_request" not in missing_items and not conn.execute(OUT_OF_SERVICE_RULE).fetchone()[0]:
         missing_items.append("out-of-service rule (migration 004)")
+
+    columns = {
+        (row[0], row[1]) for row in conn.execute(
+            """SELECT table_name, column_name FROM information_schema.columns
+                 WHERE table_schema = current_schema()"""
+        )
+    }
+    for table, required in REQUIRED_COLUMNS.items():
+        for column in sorted(required - {name for name_table, name in columns if name_table == table}):
+            missing_items.append(f"{table}.{column} (migration 005)")
+
+    constraints = {
+        row[0] for row in conn.execute(
+            """SELECT constraint_name FROM information_schema.table_constraints
+                 WHERE table_schema = current_schema()"""
+        )
+    }
+    missing_items.extend(sorted(REQUIRED_CONSTRAINTS - constraints))
+
+    for table, privileges in REQUIRED_PRIVILEGES.items():
+        for privilege in sorted(privileges):
+            allowed = conn.execute(
+                "SELECT has_table_privilege(current_user, %s, %s)",
+                (table, privilege),
+            ).fetchone()[0]
+            if not allowed:
+                missing_items.append(f"{privilege} on {table} (migration 006)")
     demo_users = conn.execute("""
         SELECT lower(email), role, municipality_id, password_hash LIKE '$argon2%'
         FROM users
@@ -98,7 +154,8 @@ def check(conn, *, preview=False):
             raise SystemExit(message)
         print(message, flush=True)
         return
-    print("OpenGym verified 11 tables, 2 procedures (with the out-of-service rule) and 2 triggers.")
+    print("OpenGym verified 11 tables, 3 procedures (including the out-of-service rule), "
+          "5 triggers, the follow-up schema and backend write privileges.")
 
 
 def provider(url, schema, *, preview=False):

@@ -23,8 +23,8 @@ def test_review_with_photo_is_listed_with_it(client):
 
 def test_photo_is_optional(client):
     without = post(client, {"rating": 5})
-    blank = post(client, {"rating": 5, "photo_url": "   "})
-    explicit_null = post(client, {"rating": 5, "photo_url": None})
+    blank = post(client, {"rating": 5, "photo_url": "   "}, gym_id=2)
+    explicit_null = post(client, {"rating": 5, "photo_url": None}, gym_id=3)
     for response in (without, blank, explicit_null):
         assert response.status_code == 201
         assert response.json()["photo_url"] is None

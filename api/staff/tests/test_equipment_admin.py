@@ -74,9 +74,15 @@ def test_residents_cannot_create_types(client, sign_in_as):
     assert create(client).status_code == 403
 
 
-def test_inventory_shows_report_counts(client):
-    equipment = {e["equipment_type_id"]: e for e in client.get(GYMS).json()[0]["equipment"]}
-    assert equipment[2]["report_count"] >= 1
+def test_inventory_shows_report_counts(client, db):
+    gym = next(g for g in client.get(GYMS).json() if g["gym_id"] == 1)
+    equipment = {e["equipment_type_id"]: e for e in gym["equipment"]}
+    for type_id, item in equipment.items():
+        expected = db.execute(
+            "SELECT count(*) FROM maintenance_requests WHERE gym_id = 1 AND equipment_type_id = %s",
+            (type_id,),
+        ).fetchone()[0]
+        assert item["report_count"] == expected
     assert equipment[3]["report_count"] == 0
 
 

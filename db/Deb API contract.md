@@ -8,7 +8,10 @@ This is the Seat 1 handoff for the OpenGym database. It follows the final ERD an
 - `db/migrations/002_resolve_maintenance_request.sql` creates the staff resolution procedure.
 - `db/migrations/003_resident_submissions.sql` adds the submission procedure and both author checks.
 - `db/migrations/004_out_of_service_equipment.sql` replaces the submission procedure so equipment with quantity 0 (out of service) cannot be reported.
+- `db/migrations/005_request_review_followups.sql` adds the review uniqueness rule and edit/moderation fields, maintenance photos, resolution notes, withdrawal, and repair assignment/scheduling fields.
+- `db/migrations/006_backend_write_privileges.sql` grants the connected backend role the write access needed by the account, review, and equipment routes.
 - `db/seeds/demo_seed.sql` inserts repeatable fictional demo records.
+- `db/seeds/queens_gyms.sql` adds three sample Queens gyms and equipment without replacing existing rows.
 - `db/Deb API contract.md` describes the database fields and the HTTP contracts that use them.
 
 Copy `.env.example` to `.env` and put your own database URI in it. From the repository root, load it into the shell and run the files in this order against a fresh database:
@@ -21,7 +24,10 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_schema.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_resolve_maintenance_request.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_resident_submissions.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_out_of_service_equipment.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/005_request_review_followups.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/006_backend_write_privileges.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/demo_seed.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/queens_gyms.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/verify_demo.sql
 ```
 
@@ -35,8 +41,11 @@ Keep `DATABASE_URL` in a local `.env` file. Each developer should use their own 
 - A maintenance request references that same composite key, so it cannot report equipment that the gym does not have.
 - Quantity 0 means out of service. The row stays so past reports keep their equipment, but `submit_maintenance_request` raises `P0001` for it (migration 004).
 - Ratings range from 1 to 5. Prices and quantities cannot be negative. Coordinates and subscription/ad date ranges are checked.
-- Request statuses are `open` and `resolved`. Open requests have no `resolved_at`; resolved requests have one.
-- Seed data uses gym IDs 1 and 2, one for each municipality. The seed can be run again to restore the demo rows and open requests.
+- A resident may have one review per gym. `updated_at` is null until the review is edited. Staff moderation uses `hidden_at` and `hidden_by`; hiding does not delete a review.
+- Request statuses are `open`, `resolved`, and `withdrawn`. Open requests have no `resolved_at`; resolved requests have one and may include a `resolution_note`. Residents can withdraw only their own open requests through `withdraw_maintenance_request`.
+- Requests may include a `photo_url`, `assigned_to_user_id`, and `due_at`. Assignment is restricted to staff in the gym's municipality.
+- Gym IDs 1 and 2 are the original cross-municipality demo rows. IDs 3–5 are additional Queens samples in `queens_gyms.sql`; their inventory is illustrative rehearsal data.
+- The review seed assigns the Hunter's Point review to Evan, leaving Maya free to post the review used in the demo under the one-review-per-gym rule.
 
 ## Resolution procedure
 
@@ -75,7 +84,11 @@ These paths and JSON field names match the README. Feature owners implement thei
 | 6 | `GET /api/staff/revenue` | Join `municipal_subscriptions` to `subscription_plans` for the staff member's municipality |
 | 6 | `GET /api/ads/active` | Return active ads joined to `partners` |
 
-Review JSON uses `review_id`, `user_id`, `rating`, `comment`, and `created_at`. A maintenance request uses `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, and nullable `resolved_at`. The staff queue also returns the current equipment `condition_status`. Staff routes must apply the municipality filter in SQL as well as checking the role.
+Review JSON uses `review_id`, `user_id`, `rating`, `comment`, `created_at`, and nullable `updated_at`; hidden reviews should not appear in resident lists. A duplicate review returns HTTP 409 and the resident can edit their existing row. Maintenance requests use `request_id`, `gym_id`, `equipment_type_id`, `description`, `status`, `created_at`, nullable `resolved_at`, `resolution_note`, `photo_url`, `assigned_to_user_id`, and `due_at`. Existing app routes do not yet expose all migration 005 fields: this migration is the database contract for follow-up work, not a claim that each screen is implemented. The staff queue returns the current equipment `condition_status`. Staff routes must apply the municipality filter in SQL as well as checking the role.
+
+## Migration and shared database status
+
+The configured Supabase `opengym` schema was checked read-only during this work: migrations 003 and 004 and all three demo passwords are present, and the backend connection role already has the listed review, user, and equipment write permissions. No shared database writes were made. Migrations 005 and 006 and the additional gym seed still need to be applied to `opengym` before routes using those new columns and rules can run there. Do not rerun the full seed on the shared database.
 
 ## Demo records and auth handoff
 

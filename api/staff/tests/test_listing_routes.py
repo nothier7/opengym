@@ -1,8 +1,7 @@
 """Staff gym listings: register a gym and edit it, own municipality only.
 
-Seed: gym 1 belongs to municipality 1 (NYC), gym 2 to municipality 2 (Troy).
-User 3 is NYC staff. The seed reload restores gyms 1 and 2 but cannot delete
-gyms these tests add, so the fixture below removes them.
+Seed: gyms 1 and 3–5 belong to municipality 1 (NYC), and gym 2 belongs to
+municipality 2 (Troy). User 3 is NYC staff. The fixture removes only its test row.
 """
 
 import pytest
@@ -10,7 +9,7 @@ import pytest
 GYMS = "/api/staff/gyms"
 TROY = (99, "staff", 2)
 NEW_GYM = {
-    "name": "  Astoria Park Fitness Area ",
+    "name": "  Temporary Queens Listing ",
     "address": "19 St & Ditmars Blvd, Astoria, NY 11105",
     "latitude": 40.779,
     "longitude": -73.9227,
@@ -31,7 +30,7 @@ def gym_row(db, gym_id):
 @pytest.fixture(autouse=True)
 def remove_added_gyms(db):
     def clean():
-        db.execute("DELETE FROM gyms WHERE gym_id > 2")
+        db.execute("DELETE FROM gyms WHERE name = 'Temporary Queens Listing'")
         db.commit()
 
     clean()
@@ -43,7 +42,7 @@ def test_register_gym_in_own_municipality(client, db):
     response = client.post(GYMS, json=NEW_GYM)
     assert response.status_code == 201
     body = response.json()
-    assert body["name"] == "Astoria Park Fitness Area"
+    assert body["name"] == "Temporary Queens Listing"
     assert (body["latitude"], body["longitude"]) == (40.779, -73.9227)
     municipality, *_ = gym_row(db, body["gym_id"])
     assert municipality == 1
@@ -55,7 +54,7 @@ def test_register_gym_in_own_municipality(client, db):
 def test_register_refuses_a_municipality_in_the_request(client, db):
     response = client.post(GYMS, json={**NEW_GYM, "municipality_id": 2})
     assert response.status_code == 422
-    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 2
+    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 5
 
 
 @pytest.mark.parametrize("change", [
@@ -71,7 +70,7 @@ def test_register_refuses_a_municipality_in_the_request(client, db):
 ])
 def test_register_rejects_invalid_listing(client, db, change):
     assert client.post(GYMS, json={**NEW_GYM, **change}).status_code == 422
-    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 2
+    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 5
 
 
 def test_blank_photo_and_accessibility_are_optional(client, db):
@@ -131,4 +130,4 @@ def test_residents_cannot_register_or_edit(client, sign_in_as, db):
     sign_in_as(1, "resident", None)
     assert client.post(GYMS, json=NEW_GYM).status_code == 403
     assert client.patch(f"{GYMS}/1", json={"name": "Taken over"}).status_code == 403
-    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 2
+    assert db.execute("SELECT count(*) FROM gyms").fetchone()[0] == 5

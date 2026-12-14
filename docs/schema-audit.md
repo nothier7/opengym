@@ -6,7 +6,7 @@ December 13, 2026 · CSC 336 · Final demo
 
 ## Shared database
 
-I compared the public schema in the team’s Supabase project with a fresh PostgreSQL database built from the [three migrations](../db/migrations). The shared connection was read-only. This snapshot describes the state before any shared deployment changes.
+The catalog table below is a read-only snapshot of the original `public` schema compared with a fresh PostgreSQL database built from migrations 001–003. The configured shared demo runs in `opengym`, not `public`. A later read-only check confirmed that `opengym` has migrations 003–004, all three demo passwords, and the requested review, user and equipment write privileges. This Seat 1 branch adds migrations 005–006 and a Queens seed; those have not been applied to Supabase.
 
 | Object | Expected | Found on Supabase | Finding |
 | --- | ---: | ---: | --- |
@@ -64,4 +64,8 @@ The equipment recommendations above are implemented on the `audit-fixes` branch 
 - **Out of service.** [Migration 004](../db/migrations/004_out_of_service_equipment.sql) replaces `submit_maintenance_request` so quantity 0 cannot be reported. It takes a share lock on the inventory row so the check cannot race a staff update. The report form hides those items, and gym details label them out of service. Past reports stay.
 - **Tests.** New tests in [`api/staff/tests/test_equipment_routes.py`](../api/staff/tests/test_equipment_routes.py) and [`api/resident/tests`](../api/resident/tests/test_resident.py) cover the NYC/Troy boundary, resident denial, duplicates, invalid input and out-of-service history.
 
-The shared-database findings above were not re-checked. A database installed before this change needs migration 004 applied once. `bash supabase.sh --init` applies every migration when it creates a new schema.
+For the original `public` schema, the findings above remain a snapshot and were not rechecked during this follow-up. The configured `opengym` schema passed `bash supabase.sh --check` before migration 005 was added. The branch's expanded check will require migrations 005–006; until then it reports those follow-up objects as missing. Do not run `--init` or replay the base seed against the existing shared schema.
+
+## Seat 1 database follow-up
+
+Migration 005 adds one review per resident/gym, edit timestamps, staff moderation metadata, maintenance resolution notes and photos, withdrawal, and repair assignee/due date fields. It moves the seeded Hunter's Point review to Evan so Maya can post her demo review. The migration stops with an error if the target schema already contains duplicate reviews. Migration 006 grants the backend role the required write privileges. `db/seeds/queens_gyms.sql` adds three Queens examples without rewriting existing rows. The database changes are local and ready for the feature owners; the branch's [roadmap](roadmap.md) lists the API and screen work still outstanding.

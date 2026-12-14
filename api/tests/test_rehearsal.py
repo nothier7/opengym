@@ -44,7 +44,7 @@ def test_rehearsal(monkeypatch):
         "gym_id": 1, "equipment_type_id": 1, "description": "Issue"
     }).status_code == 403
     gyms = client.get("/api/gyms").json()
-    assert len(gyms) == 2
+    assert len(gyms) == 5
     by_id = {gym["gym_id"]: gym for gym in gyms}
     assert by_id[1]["average_rating"] == 4.0
     assert by_id[1]["review_count"] == 1

@@ -2,7 +2,7 @@
 
 import pytest
 
-from .conftest import EVAN, MAYA, as_user
+from .conftest import MAYA, as_user
 
 
 def post(client, rating, user=MAYA, gym_id=1):
@@ -11,8 +11,12 @@ def post(client, rating, user=MAYA, gym_id=1):
     return response.json()["review_id"]
 
 
-def test_limit_returns_the_newest_reviews_in_order(client):
-    newest = [post(client, 5), post(client, 4, user=EVAN), post(client, 3)][::-1]
+def test_limit_returns_the_newest_reviews_in_order(client, sql):
+    sql("""INSERT INTO users (user_id, municipality_id, first_name, last_name, email, password_hash, role)
+           VALUES (4, NULL, 'Nia', 'Test', 'nia@example.com', 'test-hash', 'resident')""")
+    first = post(client, 5)
+    second = post(client, 4, user=4)
+    newest = [second, first]
     everything = client.get("/api/gyms/1/reviews").json()
     limited = client.get("/api/gyms/1/reviews?limit=2").json()
     assert [r["review_id"] for r in limited] == newest[:2]
@@ -26,6 +30,12 @@ def test_no_limit_returns_every_review(client):
 
 def test_limit_larger_than_the_list_returns_everything(client):
     assert len(client.get("/api/gyms/1/reviews?limit=50").json()) == 1
+
+
+def test_resident_cannot_review_same_gym_twice(client):
+    assert post(client, 5)
+    duplicate = client.post("/api/gyms/1/reviews", json={"rating": 4}, headers=as_user(MAYA))
+    assert duplicate.status_code == 409
 
 
 @pytest.mark.parametrize("bad", ["0", "-1", "51", "three"])

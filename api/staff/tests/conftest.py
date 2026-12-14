@@ -19,7 +19,8 @@ load_dotenv(REPO_ROOT / ".env")
 from api.staff.deps import get_current_user  # noqa: E402
 from api.staff.dev_app import app  # noqa: E402
 
-SEED = (REPO_ROOT / "db" / "seeds" / "demo_seed.sql").read_text()
+SEED = "".join((REPO_ROOT / "db" / "seeds" / name).read_text()
+               for name in ("demo_seed.sql", "queens_gyms.sql"))
 
 
 def _require_local_database() -> str:

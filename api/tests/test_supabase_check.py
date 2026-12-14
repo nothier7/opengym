@@ -32,13 +32,16 @@ def install(conn, migrations):
     for migration in migrations:
         conn.execute(migration.read_text())
     conn.execute((ROOT / "db/seeds/demo_seed.sql").read_text())
+    conn.execute((ROOT / "db/seeds/queens_gyms.sql").read_text())
     conn.execute("UPDATE users SET password_hash = %s", (passwords.hash("check-test-pass"),))
 
 
 def test_check_passes_with_every_migration(scratch_schema, capsys):
     install(scratch_schema, MIGRATIONS)
     check(scratch_schema)
-    assert "out-of-service rule" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "out-of-service rule" in output
+    assert "backend write privileges" in output
 
 
 def test_check_fails_without_migration_004(scratch_schema):
