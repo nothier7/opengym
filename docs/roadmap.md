@@ -28,7 +28,7 @@ Each item ships as its own pull request with API tests and a browser check. On t
 
 ## Database work
 
-Seat 1 has added the database fields and rules below on this branch. The resident and staff screens/API routes still need work by their feature owners where noted. Supabase migration 005 and the extra seed have not been applied to the shared project.
+Seat 1 has added the database fields and rules below on this branch and applied them to shared Supabase's `opengym` schema. The resident and staff screens/API routes still need work by their feature owners where noted.
 
 | Item | Change |
 | --- | --- |
@@ -40,5 +40,5 @@ Seat 1 has added the database fields and rules below on this branch. The residen
 | Withdrawing a report | **Database status and procedure added** (`withdrawn`, `withdraw_maintenance_request`). The resident API and My reports action remain app work. |
 | Assigning and scheduling repairs | **Fields and same-municipality assignee guard added** (`assigned_to_user_id`, `due_at`). The staff API/UI still need to assign and schedule requests. |
 | More gyms | **Three sample Queens gyms and illustrative equipment added** in `db/seeds/queens_gyms.sql`. |
-| Shared database readiness | Read-only check found migrations 003–004 and demo passwords already present in configured schema `opengym`. Migration 005, migration 006, and the extra gym seed are not applied there yet. Do not replay the base seed on shared data. |
+| Shared database readiness | Migrations 003–006, demo passwords, and the Queens seed are present in configured schema `opengym`; `bash supabase.sh --check` passes. Do not replay the base seed on shared data. |
 | Hosted privileges | **Migration added** for review update/delete, user update, maintenance update, equipment type insert, and gym equipment delete. Configured `opengym` already had the requested review, user, and equipment permissions when checked. |

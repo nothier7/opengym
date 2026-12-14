@@ -88,7 +88,7 @@ Review JSON uses `review_id`, `user_id`, `rating`, `comment`, `created_at`, and 
 
 ## Migration and shared database status
 
-The configured Supabase `opengym` schema was checked read-only during this work: migrations 003 and 004 and all three demo passwords are present, and the backend connection role already has the listed review, user, and equipment write permissions. No shared database writes were made. Migrations 005 and 006 and the additional gym seed still need to be applied to `opengym` before routes using those new columns and rules can run there. Do not rerun the full seed on the shared database.
+The configured Supabase `opengym` schema was checked after deployment: migrations 003–006 and all three demo passwords are present, and the backend connection role has the required review, user, and equipment write permissions. Migration 005 and the additive Queens gym seed were applied to `opengym`; the original `public` schema was left alone. `bash supabase.sh --check` and the rollback-only SQL verification both pass. Do not rerun the full seed on the shared database.
 
 ## Demo records and auth handoff
 
