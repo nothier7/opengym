@@ -19,9 +19,9 @@ export async function apiFetch(path, options = {}) {
   return response;
 }
 
-export async function request(path, body) {
+export async function request(path, body, method = body ? 'POST' : 'GET') {
   const response = await apiFetch('/api' + path, {
-    method: body ? 'POST' : 'GET',
+    method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   });

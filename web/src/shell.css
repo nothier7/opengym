@@ -75,6 +75,12 @@
 .og-login-switch { margin-top: 20px; color: var(--muted); }
 .og-login-switch a, .notice a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
 .og-login .button-primary { min-height: 48px; }
+.og-account { max-width: min(560px, 94%); }
+.og-account section { padding-top: 22px; margin-top: 22px; border-top: 2px solid var(--edge); }
+.og-account section:first-of-type { margin-top: 4px; }
+.og-account h2 { margin-bottom: 14px; font-size: 1.15rem; font-weight: 800; font-stretch: 125%; text-transform: uppercase; }
+.og-account .og-account-saved { color: var(--good); font-weight: 600; }
+.og-account .button-primary { justify-self: start; padding-inline: 20px; }
 .nav-badge {
   display: inline-block;
   min-width: 1.5em;
