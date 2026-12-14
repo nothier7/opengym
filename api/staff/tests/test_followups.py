@@ -5,6 +5,8 @@ Evan's, open at gym 2 (Troy, municipality 2). Review 1 is Evan's at gym 1 and
 review 2 is Evan's at gym 2. User 3 (Sam) is NYC staff.
 """
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -53,6 +55,56 @@ def resident(isolated_schema, monkeypatch):
 def withdraw(db, request_id, user_id):
     db.execute("CALL withdraw_maintenance_request(%s, %s)", (request_id, user_id))
     db.commit()
+
+
+SCHEDULE = f"{QUEUE}/1/schedule"
+TEAM = "/api/staff/assignees"
+
+
+def test_schedule_and_clear(client, troy_staff, resident):
+    team = client.get(TEAM).json()
+    assert [person["user_id"] for person in team] == [3]
+    due = datetime.now(timezone(timedelta(hours=-5))) + timedelta(days=2)
+    changes = {"assigned_to_user_id": 3, "due_at": due.isoformat()}
+    saved = client.patch(SCHEDULE, json=changes)
+    assert saved.status_code == 200
+    assert saved.json()["assignee_name"] == team[0]["name"]
+    assert datetime.fromisoformat(saved.json()["due_at"]) == due
+    headers, app = resident
+    reports = app.get("/api/me/maintenance-requests", headers=headers(1)).json()
+    report = next(r for r in reports if r["request_id"] == 1)
+    assert datetime.fromisoformat(report["due_at"]) == due
+    assert "assignee_name" not in report and "assigned_to_user_id" not in report
+    assert client.patch(SCHEDULE, json={"due_at": None}).json()["assigned_to_user_id"] == 3
+    client.patch(SCHEDULE, json={"assigned_to_user_id": None})
+    row = client.get(QUEUE).json()[0]
+    assert row["assignee_name"] is None and row["due_at"] is None
+
+
+def test_schedule_scoping(client, sign_in_as, troy_staff):
+    assert client.patch(f"{QUEUE}/2/schedule", json={"assigned_to_user_id": 3}).status_code == 404
+    for invalid in (1, TROY_STAFF, 999):
+        changes = {"assigned_to_user_id": invalid, "due_at": "2099-01-01T10:00:00Z"}
+        assert client.patch(SCHEDULE, json=changes).status_code == 422
+        assert client.get(QUEUE).json()[0]["due_at"] is None
+    sign_in_as(1, "resident", None)
+    assert client.get(TEAM).status_code == 403
+    assert client.patch(SCHEDULE, json={"assigned_to_user_id": 3}).status_code == 403
+
+
+@pytest.mark.parametrize("changes", [{}, {"due_at": "2099-01-01T12:00"},
+                                    {"due_at": "2020-01-01T12:00Z"}, {"status": "resolved"}])
+def test_invalid_schedule(client, changes):
+    assert client.patch(SCHEDULE, json=changes).status_code == 422
+
+
+@pytest.mark.parametrize("close", ["resolve", "withdraw"])
+def test_closed_schedule(client, db, close):
+    if close == "resolve":
+        assert resolve(client, 1).status_code == 200
+    else:
+        withdraw(db, 1, 1)
+    assert client.patch(SCHEDULE, json={"assigned_to_user_id": 3}).status_code == 409
 
 
 def test_queue_still_loads_with_a_withdrawn_request(client, db):

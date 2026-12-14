@@ -173,6 +173,16 @@ button:disabled { opacity: 0.6; cursor: progress; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.repair-schedule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.repair-schedule :is(.request-actions, .request-error) { grid-column: 1 / -1; margin: 0; }
+.repair-schedule label { min-width: 0; }
+.repair-schedule :is(input, select) { box-sizing: border-box; width: 100%; }
+.repair-schedule input,
 .resolution-condition select {
   min-height: 44px;
   min-width: 132px;

@@ -38,7 +38,7 @@ Seat 1 has added the database fields and rules below on this branch and applied 
 | Photo on a maintenance report | **Column added** (`photo_url`). **Done (Seat 3):** the report form and API accept an optional photo link, and My reports shows it. |
 | “Edited” mark on reviews | **Column and timestamp trigger added** (`updated_at`). **Done (Seat 3):** reviews return `updated_at` and show “Edited” with the date. |
 | Withdrawing a report | **Database status and procedure added** (`withdrawn`, `withdraw_maintenance_request`). **Done (Seat 3):** `POST /api/maintenance-requests/{id}/withdraw`, a Withdraw button and a Withdrawn filter in My reports. Staff see withdrawn reports under Withdrawn in the queue and cannot resolve them (Seat 4). |
-| Assigning and scheduling repairs | **Fields and same-municipality assignee guard added** (`assigned_to_user_id`, `due_at`). The staff API/UI still need to assign and schedule requests. |
+| Assigning and scheduling repairs | **Done.** Staff can assign open repairs within their municipality and set or clear deadlines. Residents see the due time in My reports. |
 | More gyms | **Three sample Queens gyms and illustrative equipment added** in `db/seeds/queens_gyms.sql`. |
 | Shared database readiness | Migrations 003–006, demo passwords, and the Queens seed are present in configured schema `opengym`; `bash supabase.sh --check` passes. Do not replay the base seed on shared data. |
 | Hosted privileges | **Migration added** for review update/delete, user update, maintenance update, equipment type insert, and gym equipment delete. Configured `opengym` already had the requested review, user, and equipment permissions when checked. |

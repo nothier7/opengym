@@ -2,6 +2,8 @@
 
 GET  /api/staff/maintenance-requests
 GET  /api/staff/maintenance-requests/summary
+GET  /api/staff/assignees
+PATCH /api/staff/maintenance-requests/{request_id}/schedule
 POST /api/staff/maintenance-requests/{request_id}/resolve   (optional resolution note)
 
 Every query filters by the signed-in staff member's municipality in SQL. A
@@ -10,11 +12,11 @@ request, so staff cannot learn that it exists.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, FutureDatetime, field_validator
 
 from .db import get_conn
 from .deps import get_current_staff
@@ -34,6 +36,9 @@ class StaffMaintenanceRequest(BaseModel):
     equipment_type_id: int
     description: str
     photo_url: str | None
+    assigned_to_user_id: int | None
+    assignee_name: str | None
+    due_at: datetime | None
     status: RequestStatus
     created_at: datetime
     resolved_at: datetime | None
@@ -64,8 +69,10 @@ _SELECT_REQUESTS = """
     SELECT r.request_id, r.gym_id, r.equipment_type_id, r.description, r.photo_url,
            r.status, r.created_at, r.resolved_at, r.withdrawn_at, r.resolution_note,
            g.name AS gym_name, e.name AS equipment_name,
-           ge.condition_status
+           ge.condition_status, r.assigned_to_user_id, r.due_at,
+           a.first_name || ' ' || a.last_name AS assignee_name
       FROM maintenance_requests AS r
+      LEFT JOIN users a ON a.user_id = r.assigned_to_user_id
       JOIN gyms AS g ON g.gym_id = r.gym_id
       JOIN equipment_types AS e ON e.equipment_type_id = r.equipment_type_id
       JOIN gym_equipment AS ge
@@ -87,6 +94,50 @@ def list_maintenance_requests(
         sql += " AND r.status = %(status)s"
     sql += " ORDER BY (r.status = 'open') DESC, r.created_at DESC, r.request_id DESC"
     return conn.execute(sql, params).fetchall()
+
+
+class ScheduleChange(BaseModel, extra="forbid"):
+    assigned_to_user_id: int | None = Field(None, strict=True, ge=1, le=2147483647)
+    due_at: Annotated[AwareDatetime, FutureDatetime] | None = None
+
+
+@router.get("/assignees")
+def assignees(staff: dict = Depends(get_current_staff), conn=Depends(get_conn)):
+    return conn.execute(
+        """SELECT user_id, first_name || ' ' || last_name AS name
+             FROM users WHERE municipality_id = %s AND role = 'staff'
+             ORDER BY last_name, first_name, user_id""",
+        (staff["municipality_id"],),
+    ).fetchall()
+
+
+@router.patch("/maintenance-requests/{request_id}/schedule", response_model=StaffMaintenanceRequest)
+def schedule_repair(request_id: int, body: ScheduleChange,
+                    staff: dict = Depends(get_current_staff), conn=Depends(get_conn)):
+    """Omitted fields stay unchanged. Explicit null clears the assignment or deadline."""
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(422, "Choose a staff member or a due date to change.")
+    params = {"municipality_id": staff["municipality_id"], "request_id": request_id}
+    query = _SELECT_REQUESTS + " AND r.request_id = %(request_id)s"
+    current = conn.execute(query + " FOR UPDATE OF r", params).fetchone()
+    if current is None:
+        raise HTTPException(404, "Maintenance request not found.")
+    if current["status"] != "open":
+        raise HTTPException(409, "Only open requests can be scheduled.")
+    try:
+        conn.execute(
+            """UPDATE maintenance_requests SET assigned_to_user_id = %s, due_at = %s
+                WHERE request_id = %s""",
+            (changes.get("assigned_to_user_id", current["assigned_to_user_id"]),
+             changes.get("due_at", current["due_at"]), request_id),
+        )
+    except (psycopg.errors.CheckViolation, psycopg.errors.ForeignKeyViolation):
+        conn.rollback()
+        raise HTTPException(422, "Choose a staff member from this municipality.") from None
+    updated = conn.execute(query, params).fetchone()
+    conn.commit()
+    return updated
 
 
 class QueueSummary(BaseModel):

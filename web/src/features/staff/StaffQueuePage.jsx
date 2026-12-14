@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { isPhotoLink } from '../../photos.jsx';
 import {
-  announceQueueChange, listStaffRequests, resolveStaffRequest, usesDemoData,
+  announceQueueChange, listAssignees, listStaffRequests, resolveStaffRequest, scheduleRepair, usesDemoData,
 } from './staffApi.js';
 import '../discovery/discovery.css';
 import './staff.css';
@@ -27,7 +27,85 @@ function errorMessage(error) {
   return 'The request couldn’t be resolved. Try again.';
 }
 
-function RequestCard({ request, onResolved, onStale }) {
+function localTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function ScheduleForm({ request, onCancel, onSaved, onStale }) {
+  const [original] = useState(request);
+  const [team, setTeam] = useState(null);
+  const [assignee, setAssignee] = useState(String(request.assigned_to_user_id ?? ''));
+  const [due, setDue] = useState(localTime(request.due_at));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    listAssignees(controller.signal).then(setTeam).catch(() => {
+      if (!controller.signal.aborted) setError('Couldn’t load staff. Close the form and try again.');
+    });
+    return () => controller.abort();
+  }, []);
+
+  if (request.assigned_to_user_id !== original.assigned_to_user_id || request.due_at !== original.due_at) {
+    return <div className="request-actions" role="status">
+      The schedule changed. Review the updated details before editing.
+      <button type="button" className="button-secondary" onClick={onCancel}>Close</button>
+    </div>;
+  }
+  const changeStaff = assignee !== String(original.assigned_to_user_id ?? '');
+  const changeDate = due !== localTime(original.due_at);
+  async function save(event) {
+    event.preventDefault();
+    const changes = {};
+    if (changeStaff) changes.assigned_to_user_id = assignee ? Number(assignee) : null;
+    if (changeDate) {
+      const date = new Date(due);
+      if (due && (!(date > new Date()) || localTime(date) !== due)) {
+        setError('Choose a valid future date and time.');
+        return;
+      }
+      changes.due_at = due ? date.toISOString() : null;
+    }
+    setPending(true);
+    setError('');
+    try {
+      onSaved(await scheduleRepair(request.request_id, changes));
+    } catch (failure) {
+      if ([404, 409].includes(failure.status)) onStale(failure.message);
+      else setError(typeof failure.detail === 'string' ? failure.detail : 'Couldn’t save. Check the due date and try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="repair-schedule" onSubmit={save}>
+      <label className="resolution-condition">Assign to
+        <select value={assignee} onChange={(e) => setAssignee(e.target.value)} disabled={!team || pending}>
+          <option value="">Unassigned</option>
+          {team?.map((person) => <option key={person.user_id} value={person.user_id}>{person.name}</option>)}
+        </select>
+      </label>
+      <label className="resolution-condition">Due date and time (local)
+        <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} disabled={pending} />
+      </label>
+      {error && <p className="request-error" role="alert">{error}</p>}
+      <div className="request-actions">
+        <button className="button-primary" disabled={pending || (!changeStaff && !changeDate)}>
+          {pending ? 'Saving…' : 'Save schedule'}
+        </button>
+        {due && <button type="button" className="button-secondary" disabled={pending}
+          onClick={() => setDue('')}>Clear date</button>}
+        <button type="button" className="button-secondary" disabled={pending} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function RequestCard({ request, onUpdated, onStale }) {
+  const [scheduling, setScheduling] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [condition, setCondition] = useState(
     CONDITIONS.includes(request.condition_status) ? request.condition_status : 'fair',
@@ -42,7 +120,7 @@ function RequestCard({ request, onResolved, onStale }) {
     setPending(true);
     setError(null);
     try {
-      onResolved(await resolveStaffRequest(request.request_id, condition, note));
+      onUpdated(await resolveStaffRequest(request.request_id, condition, note));
     } catch (failure) {
       setConfirming(false);
       // 404/409 mean the server's view changed: reload so the queue matches it,
@@ -76,11 +154,22 @@ function RequestCard({ request, onResolved, onStale }) {
         {request.resolved_at && <> · Resolved {formatDate(request.resolved_at)}</>}
         {request.withdrawn_at && <> · Withdrawn by the resident {formatDate(request.withdrawn_at)}</>}
       </p>
+      {(request.assignee_name || request.due_at) && (
+        <p className="resolution-note">
+          <strong>{request.assignee_name || 'Unassigned'}</strong>
+          {request.due_at && <> · {isOpen && Date.parse(request.due_at) < Date.now() ? 'Overdue' : 'Due'}{' '}
+            <time dateTime={request.due_at}>{formatDate(request.due_at)}</time></>}
+        </p>
+      )}
       {request.resolution_note && (
         <p className="resolution-note"><strong>Resolution note:</strong> {request.resolution_note}</p>
       )}
       {error && <p className="request-error" role="alert">{error}</p>}
-      {isOpen && (
+      {isOpen && scheduling && (
+        <ScheduleForm request={request} onCancel={() => setScheduling(false)} onStale={onStale}
+          onSaved={(row) => { setScheduling(false); onUpdated(row); }} />
+      )}
+      {isOpen && !scheduling && (
         <div className="request-actions">
           {confirming ? (
             <>
@@ -108,9 +197,14 @@ function RequestCard({ request, onResolved, onStale }) {
               </button>
             </>
           ) : (
-            <button type="button" className="button-primary" onClick={() => setConfirming(true)}>
-              Mark resolved
-            </button>
+            <>
+              <button type="button" className="button-secondary" onClick={() => setScheduling(true)}>
+                {request.assigned_to_user_id || request.due_at ? 'Edit schedule' : 'Schedule repair'}
+              </button>
+              <button type="button" className="button-primary" onClick={() => setConfirming(true)}>
+                Mark resolved
+              </button>
+            </>
           )}
         </div>
       )}
@@ -146,9 +240,13 @@ export function StaffQueuePage({ header }) {
     };
   }, []);
 
-  function handleResolved(updated) {
+  function handleUpdate(updated) {
     setReloadKey((key) => key + 1);
     setRequests((rows) => rows.map((row) => (row.request_id === updated.request_id ? updated : row)));
+    if (updated.status === 'open') {
+      setNotice(`Request #${updated.request_id} schedule updated.`);
+      return;
+    }
     setNotice(
       `Request #${updated.request_id} resolved. Equipment condition: ${updated.condition_status}.`
       + (updated.resolution_note ? ' Note saved for the resident.' : ''),
@@ -210,7 +308,7 @@ export function StaffQueuePage({ header }) {
           <ul className="request-list">
             {visible.map((row) => (
               <RequestCard key={row.request_id} request={row}
-                onResolved={handleResolved} onStale={handleStale} />
+                onUpdated={handleUpdate} onStale={handleStale} />
             ))}
           </ul>
         </section>
