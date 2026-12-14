@@ -6,3 +6,4 @@ export { default as GymReviews } from "./GymReviews.jsx";
 export { default as ReportProblemForm } from "./ReportProblemForm.jsx";
 export { default as MyRequests } from "./MyRequests.jsx";
 export { default as RecentReviews } from "./RecentReviews.jsx";
+export { ReportsLink } from "./ReportsLink.jsx";
