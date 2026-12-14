@@ -45,6 +45,8 @@ def main():
             return
         password = os.environ.get("OPENGYM_DEMO_PASSWORD") or secrets.token_urlsafe(9)
         seed(url, password)
+        with psycopg.connect(url) as conn:
+            conn.execute(Path("db/seeds/rehearsal_history.sql").read_text())
         print("Inspect PostgreSQL in a second terminal from the repo root:")
         print(shlex.join(["bash", "rehearse.sh", "--inspect", url]))
         print(f"Temporary password for the three demo accounts: {password}", flush=True)

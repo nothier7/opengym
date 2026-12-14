@@ -1,6 +1,7 @@
 """Render starts against existing tables. Only Compose can seed its local database."""
 import argparse
 import os
+from pathlib import Path
 
 import psycopg
 import uvicorn
@@ -26,6 +27,7 @@ def main():
     with psycopg.connect(url, connect_timeout=10, prepare_threshold=None) as conn:
         if args.local and not conn.execute("SELECT to_regnamespace('opengym')").fetchone()[0]:
             initialize(conn, "LocalGymDemoOnly")
+            conn.execute(Path("db/seeds/rehearsal_history.sql").read_text())
         else:
             conn.execute("SET TRANSACTION READ ONLY")
             select_schema(conn, schema)

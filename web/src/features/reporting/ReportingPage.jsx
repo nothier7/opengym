@@ -1,5 +1,6 @@
+import { RevenueChart } from './RevenueChart.jsx';
 import React, { useCallback, useEffect, useState } from 'react';
-import { getActiveAds, getReport, getReportCsv, getRevenue, usesDemoData } from './reportingApi.js';
+import { getHistory, getActiveAds, getReport, getReportCsv, getRevenue, usesDemoData } from './reportingApi.js';
 import './reporting.css';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -11,12 +12,13 @@ export function ReportingPage() {
   const load = useCallback(async (signal) => {
     setError('');
     try {
-      const [report, revenue, ads] = await Promise.all([
+      const [report, revenue, ads, history] = await Promise.all([
         getReport(signal),
         getRevenue(signal),
         getActiveAds(signal),
+        usesDemoData ? null : getHistory(signal),
       ]);
-      setData({ report, revenue, ads });
+      setData({ report, revenue, ads, history });
     } catch (failure) {
       if (failure.name !== 'AbortError') setError(failure.message);
     }
@@ -64,8 +66,9 @@ export function ReportingPage() {
       {!data && !error && <p>Loading…</p>}
       {data && (
         <>
+          {data.history && <RevenueChart history={data.history} />}
           <section className="revenue-summary">
-            <p className="note">Monthly value of active contracts. OpenGym does not track payments.</p>
+            <p className="note"><strong>{money.format(monthly + advertising)} / month</strong> · Active contracts today across all services. Independent of the filters above.</p>
             <div className="og-streams">
               <div>
                 <h2>Municipal subscription</h2>
