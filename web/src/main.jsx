@@ -10,6 +10,7 @@ import { QueueLink, forgetQueueCount } from './features/staff/QueueBadge.jsx';
 import { ReportingPage } from './features/reporting/ReportingPage.jsx';
 import { Login } from './auth/Login.jsx';
 import { Signup } from './auth/Signup.jsx';
+import { Account } from './auth/Account.jsx';
 import { request, setSession } from './auth/session.js';
 import './shell.css';
 
@@ -63,8 +64,11 @@ function App() {
         <a href="#/listings" aria-current={page === 'listings' ? 'page' : undefined}>Listings</a>
         <a href="#/revenue" aria-current={page === 'revenue' ? 'page' : undefined}>Reports &amp; revenue</a>
       </>}
+      {user && <a href="#/account" aria-current={page === 'account' ? 'page' : undefined}>
+        {user.first_name}<span className="visually-hidden"> · Account</span>
+      </a>}
       {readOnly ? <span>Read-only preview</span> : user ? <button onClick={() => { setSession(null); forgetQueueCount(); setUser(null); setReturnTo('/'); location.hash = '/'; }}>
-        {user.first_name} · Sign out
+        Sign out
       </button> : <a href="#/login" onClick={() => { if (!authPage) setReturnTo(route); }}>Sign in</a>}
     </nav>
   </header>;
@@ -75,12 +79,13 @@ function App() {
   let content;
   const staffOnly = STAFF_PAGES.includes('/' + page);
   const residentOnly = page === 'reports' || action === 'report';
-  if (!readOnly && !user && (authPage || residentOnly || staffOnly)) {
+  const accountPage = page === 'account';
+  if (!readOnly && !user && (authPage || residentOnly || staffOnly || accountPage)) {
     const signedIn = (account) => {
       setUser(account);
       const target = authPage ? returnTo : route;
       const staffPage = STAFF_PAGES.includes(target);
-      if (account.role === 'staff') location.hash = staffPage ? target : '/queue';
+      if (account.role === 'staff') location.hash = staffPage || target === '/account' ? target : '/queue';
       else location.hash = staffPage || AUTH_PAGES.includes(target) ? '/' : target;
       setReturnTo('/');
     };
@@ -93,6 +98,8 @@ function App() {
       <p>{readOnly ? 'You can browse equipment and reviews in this preview.' : 'Sign out to switch accounts.'}</p>
       <a href="#/">Explore gyms</a>
     </main>;
+  } else if (accountPage && user) {
+    content = <Account user={user} onUserChange={setUser} />;
   } else if (page === 'revenue' && staff) content = <ReportingPage />;
   else if (page === 'reports' && resident) {
     content = <main className="og-res-page"><MyRequests gymHref={gymHref} userId={user.user_id} /></main>;
