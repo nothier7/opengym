@@ -1,8 +1,7 @@
 """Staff equipment inventory, per the schema audit (docs/schema-audit.md).
 
 Seed: gym 1 (municipality 1, NYC) lists types 1-3; gym 2 (municipality 2, Troy)
-lists types 1-2. User 3 is NYC staff. The seed reload cannot delete rows these
-tests add, so the fixture below removes them.
+lists types 1-2. User 3 is NYC staff.
 """
 
 import pytest
@@ -26,19 +25,6 @@ def inventory_row(db, gym_id, type_id):
             WHERE gym_id = %s AND equipment_type_id = %s""",
         (gym_id, type_id),
     ).fetchone()
-
-
-@pytest.fixture(autouse=True)
-def remove_added_inventory(db):
-    def clean():
-        db.execute("DELETE FROM gym_equipment WHERE gym_id = 2 AND equipment_type_id = 3")
-        db.execute("DELETE FROM gym_equipment WHERE equipment_type_id > 3")
-        db.execute("DELETE FROM equipment_types WHERE equipment_type_id > 3")
-        db.commit()
-
-    clean()
-    yield
-    clean()
 
 
 @pytest.fixture

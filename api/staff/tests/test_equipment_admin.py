@@ -1,8 +1,7 @@
 """Creating equipment types and removing equipment listed by mistake.
 
 Seed: gym 1 (NYC) lists types 1-3, and request 1 refers to its parallel bars
-(type 2). The cleanup fixture in test_equipment_routes isn't shared, so this
-file has its own.
+(type 2).
 """
 
 import pytest
@@ -14,18 +13,6 @@ TROY = (99, "staff", 2)
 
 def item(gym_id, type_id):
     return f"{GYMS}/{gym_id}/equipment/{type_id}"
-
-
-@pytest.fixture(autouse=True)
-def clean(db):
-    def run():
-        db.execute("DELETE FROM gym_equipment WHERE equipment_type_id > 3")
-        db.execute("DELETE FROM equipment_types WHERE equipment_type_id > 3")
-        db.commit()
-
-    run()
-    yield
-    run()
 
 
 def create(client, name="Dip station", category="strength"):
