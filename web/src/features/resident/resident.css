@@ -237,6 +237,9 @@
 }
 .og-res-badge.open { background: var(--poor-bg); color: var(--poor); }
 .og-res-badge.resolved { background: var(--good-bg); color: var(--good); }
+.og-res-badge.new { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.og-res-badges { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.og-res-item-new { box-shadow: inset 4px 0 0 var(--accent); }
 
 /* ---------- Small screens ---------- */
 

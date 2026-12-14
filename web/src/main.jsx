@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { apiBase } from './apiBase.js';
 import { DiscoveryPage } from './features/discovery/DiscoveryPage.jsx';
-import { GymReviews, MyRequests, ReportProblemForm } from './features/resident/index.js';
+import { GymReviews, MyRequests, ReportProblemForm, ReportsLink } from './features/resident/index.js';
 import { StaffQueuePage } from './features/staff/StaffQueuePage.jsx';
 import { StaffEquipmentPage } from './features/staff/StaffEquipmentPage.jsx';
 import { StaffListingsPage } from './features/staff/StaffListingsPage.jsx';
@@ -56,7 +56,7 @@ function App() {
     <a href="#/" className="wordmark" translate="no">Open<span>Gym</span></a>
     <nav aria-label="Main">
       <a href="#/" aria-current={page === '' ? 'page' : undefined}>Explore</a>
-      {resident && <a href="#/reports" aria-current={page === 'reports' ? 'page' : undefined}>My reports</a>}
+      {resident && <ReportsLink current={page === 'reports'} userId={user.user_id} />}
       {staff && <>
         <QueueLink current={page === 'queue'} />
         <a href="#/equipment" aria-current={page === 'equipment' ? 'page' : undefined}>Equipment</a>
@@ -95,7 +95,7 @@ function App() {
     </main>;
   } else if (page === 'revenue' && staff) content = <ReportingPage />;
   else if (page === 'reports' && resident) {
-    content = <main className="og-res-page"><MyRequests gymHref={gymHref} /></main>;
+    content = <main className="og-res-page"><MyRequests gymHref={gymHref} userId={user.user_id} /></main>;
   } else if (page === 'gyms' && gymId && (action === 'reviews' || (resident && action === 'report'))) {
     content = <main className="og-res-page" key={route}>
       <div className="og-actions">
