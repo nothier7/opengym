@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { getGym, postMaintenanceRequest } from "./api.js";
 import { useLoad } from "./useLoad.js";
+import { PhotoPreview } from "../../photos.jsx";
 import "../discovery/discovery.css";
 import "./resident.css";
 
@@ -11,6 +12,8 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
   const gym = useLoad(() => getGym(gymId), [gymId]);
   const [equipmentId, setEquipmentId] = useState("");
   const [description, setDescription] = useState("");
+  const [photo, setPhoto] = useState("");
+  const photoId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [created, setCreated] = useState(null);
@@ -26,10 +29,12 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
         gym_id: gymId,
         equipment_type_id: Number(equipmentId),
         description,
+        photo_url: photo.trim() || null,
       });
       setCreated(row);
       setEquipmentId("");
       setDescription("");
+      setPhoto("");
       onSubmitted?.(row);
     } catch (e) {
       setError(e.message);
@@ -104,6 +109,22 @@ export default function ReportProblemForm({ gymId, onSubmitted, myRequestsHref =
                 <span>{description.length}/1000</span>
               </span>
             </label>
+            <div className="og-res-field">
+              <label className="og-res-label" htmlFor={photoId}>Photo link (optional)</label>
+              <input
+                id={photoId}
+                type="url"
+                value={photo}
+                maxLength={2048}
+                placeholder="https://…"
+                aria-describedby={photoId + "-hint"}
+                onChange={(e) => edit(setPhoto)(e.target.value)}
+              />
+              <span className="og-res-hint" id={photoId + "-hint"}>
+                A direct link to a photo of the problem, starting with https://. Staff will see it with your report.
+              </span>
+            </div>
+            <PhotoPreview url={photo} className="og-res-photo-preview" messageClassName="og-res-hint" />
             {error && <p className="og-res-message og-res-error" role="alert">{error}</p>}
             <div className="og-res-actions">
               <button type="submit" className="og-res-button" disabled={saving}>

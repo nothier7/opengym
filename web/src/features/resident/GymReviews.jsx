@@ -17,7 +17,13 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
   const reviews = useLoad(() => getReviews(gymId), [gymId], true);
   const listHeading = useRef(null);
 
+  // Opening the edit form on the resident's own review from outside its list item.
+  const [editMine, setEditMine] = useState(0);
+
   const count = reviews.data?.length ?? 0;
+  // One review per gym (migration 005): once the resident has posted, the
+  // form gives way to a link to their own review.
+  const mine = userId == null ? null : reviews.data?.find((r) => r.user_id === userId) ?? null;
   const average = count ? reviews.data.reduce((sum, r) => sum + r.rating, 0) / count : null;
 
   return (
@@ -42,7 +48,18 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
         )}
       </div>
 
-      {canPost && (
+      {canPost && mine && (
+        <div className="og-res-section og-res-reviewed" role="status">
+          <p>
+            <strong>You’ve reviewed this gym.</strong> Each resident gets one review per gym,
+            so update yours if anything has changed.
+          </p>
+          <button type="button" className="og-res-button-secondary" onClick={() => setEditMine((n) => n + 1)}>
+            Edit your review
+          </button>
+        </div>
+      )}
+      {canPost && !mine && reviews.data && (
         <div className="og-res-section">
           <h2>Write a review</h2>
           <ReviewForm
@@ -51,7 +68,13 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
             successMessage="Thanks! Your review is posted."
             clearAfterSubmit
             onSubmit={async (body) => {
-              await postReview(gymId, body);
+              try {
+                await postReview(gymId, body);
+              } catch (e) {
+                // Posted from another tab or device: show the existing review instead.
+                if (e.status === 409) reviews.reload();
+                throw e;
+              }
               reviews.reload();
             }}
           />
@@ -76,6 +99,7 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
             key={r.review_id}
             review={r}
             mine={userId != null && r.user_id === userId}
+            editSignal={r.user_id === userId ? editMine : 0}
             onChanged={() => reviews.reload()}
             onDeleted={() => {
               reviews.setData((rows) => rows.filter((row) => row.review_id !== r.review_id));
@@ -91,13 +115,22 @@ export default function GymReviews({ gymId, canPost = true, userId = null }) {
 
 // One review. The author sees Edit and Delete; Delete asks for confirmation in
 // place rather than in a browser dialog.
-function ReviewItem({ review: r, mine, onChanged, onDeleted }) {
+function ReviewItem({ review: r, mine, editSignal = 0, onChanged, onDeleted }) {
   const [mode, setMode] = useState("view"); // view | edit | delete
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const editButton = useRef(null);
   const name = r.reviewer_name ?? `User ${r.user_id}`;
   const titleId = useId();
+  const item = useRef(null);
+
+  // "Edit your review" above the list opens this form and brings it into view.
+  useEffect(() => {
+    if (!mine || !editSignal) return;
+    setMode("edit");
+    setError(null);
+    requestAnimationFrame(() => item.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }, [mine, editSignal]);
 
   // Return focus to Edit after leaving the form, so keyboard users keep their place.
   const back = () => {
@@ -120,7 +153,7 @@ function ReviewItem({ review: r, mine, onChanged, onDeleted }) {
 
   if (mode === "edit") {
     return (
-      <li className="og-res-item og-res-editing" aria-labelledby={titleId}>
+      <li className="og-res-item og-res-editing" aria-labelledby={titleId} ref={item}>
         <h3 id={titleId} className="og-res-edit-title">Edit your review</h3>
         <ReviewForm
           initial={r}
@@ -139,13 +172,20 @@ function ReviewItem({ review: r, mine, onChanged, onDeleted }) {
   }
 
   return (
-    <li className="og-res-item">
+    <li className="og-res-item" ref={item}>
       <div className="og-res-item-head">
         <div className="og-res-person">
           <span className="og-res-avatar" aria-hidden="true">{name[0]}</span>
           <div>
             <strong>{name}{mine && <span className="og-res-you"> · You</span>}</strong>
-            <span className="og-res-muted og-res-small">{formatDate(r.created_at)}</span>
+            <span className="og-res-muted og-res-small">
+              {formatDate(r.created_at)}
+              {r.updated_at && (
+                <span className="og-res-edited" title={`Edited ${formatDate(r.updated_at)}`}>
+                  {" "}· Edited {formatDate(r.updated_at)}
+                </span>
+              )}
+            </span>
           </div>
         </div>
         <Stars value={r.rating} />

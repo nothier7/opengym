@@ -32,12 +32,12 @@ Seat 1 has added the database fields and rules below on this branch and applied 
 
 | Item | Change |
 | --- | --- |
-| One review per resident per gym | **Schema and seed added** in migration 005. Evan owns the seeded Hunter's Point review so Maya can post once in the demo. The API returns 409 for a duplicate. The UI can offer “Edit your review.” |
-| Staff note on a resolved report | **Column added** (`resolution_note`). The resolve API and My reports screen still need to collect and display it. |
-| Hiding reviews (moderation) | **Columns and same-municipality database guard added** (`hidden_at`, `hidden_by`). Staff moderation route/UI and filtering hidden rows from resident views remain app work. |
-| Photo on a maintenance report | **Column added** (`photo_url`). The report form and API still need to accept and display a photo link. |
-| “Edited” mark on reviews | **Column and timestamp trigger added** (`updated_at`). The review API response and UI still need to show the mark. |
-| Withdrawing a report | **Database status and procedure added** (`withdrawn`, `withdraw_maintenance_request`). The resident API and My reports action remain app work. |
+| One review per resident per gym | **Schema and seed added** in migration 005. Evan owns the seeded Hunter's Point review so Maya can post once in the demo. The API returns 409 for a duplicate. **Done (Seat 3):** once a resident has reviewed a gym, the form is replaced by “Edit your review.” |
+| Staff note on a resolved report | **Column added** (`resolution_note`). **Done (Seat 4):** staff add a note when resolving, and My reports shows it. |
+| Hiding reviews (moderation) | **Columns and same-municipality database guard added** (`hidden_at`, `hidden_by`). **Done (Seat 3):** hidden reviews are left out of the public list and the gym ratings. **Done (Seat 4):** staff hide and restore reviews from the Reviews page. |
+| Photo on a maintenance report | **Column added** (`photo_url`). **Done (Seat 3):** the report form and API accept an optional photo link, and My reports shows it. |
+| “Edited” mark on reviews | **Column and timestamp trigger added** (`updated_at`). **Done (Seat 3):** reviews return `updated_at` and show “Edited” with the date. |
+| Withdrawing a report | **Database status and procedure added** (`withdrawn`, `withdraw_maintenance_request`). **Done (Seat 3):** `POST /api/maintenance-requests/{id}/withdraw`, a Withdraw button and a Withdrawn filter in My reports. Staff see withdrawn reports under Withdrawn in the queue and cannot resolve them (Seat 4). |
 | Assigning and scheduling repairs | **Fields and same-municipality assignee guard added** (`assigned_to_user_id`, `due_at`). The staff API/UI still need to assign and schedule requests. |
 | More gyms | **Three sample Queens gyms and illustrative equipment added** in `db/seeds/queens_gyms.sql`. |
 | Shared database readiness | Migrations 003–006, demo passwords, and the Queens seed are present in configured schema `opengym`; `bash supabase.sh --check` passes. Do not replay the base seed on shared data. |

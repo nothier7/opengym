@@ -92,11 +92,19 @@ export function deleteReview(reviewId) {
     : request(`/api/reviews/${reviewId}`, { method: "DELETE" });
 }
 
-export function postMaintenanceRequest({ gym_id, equipment_type_id, description }) {
-  const body = { gym_id, equipment_type_id, description };
+export function postMaintenanceRequest({ gym_id, equipment_type_id, description, photo_url = null }) {
+  const body = { gym_id, equipment_type_id, description, photo_url };
   return USE_FIXTURES
     ? fixtures.postMaintenanceRequest(body)
     : request("/api/maintenance-requests", { method: "POST", body });
+}
+
+// Only the resident who sent an open report can withdraw it: 404 for anyone
+// else's, 409 once it is resolved or already withdrawn.
+export function withdrawMaintenanceRequest(requestId) {
+  return USE_FIXTURES
+    ? fixtures.withdrawMaintenanceRequest(requestId)
+    : request(`/api/maintenance-requests/${requestId}/withdraw`, { method: "POST" });
 }
 
 export function getMyMaintenanceRequests() {
