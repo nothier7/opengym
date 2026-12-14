@@ -9,6 +9,10 @@ import RecentReviews from '../resident/RecentReviews.jsx';
 
 const CONDITIONS = ['good', 'fair', 'poor'];
 
+function searchText(value) {
+  return value.toLowerCase().replace(/['‘’]/g, '').trim().replace(/\s+/g, ' ');
+}
+
 function conditionKey(item) {
   if (item.quantity === 0) return 'out';
   const status = (item.condition_status || '').trim().toLowerCase();
@@ -198,9 +202,9 @@ export function DiscoveryPage({ header, initialId = null, canReport }) {
   }, []);
 
   const visibleGyms = useMemo(() => {
-    const search = query.trim().toLowerCase();
+    const search = searchText(query);
     return (gyms ?? []).filter((gym) =>
-      `${gym.name} ${gym.address ?? ''}`.toLowerCase().includes(search),
+      searchText(`${gym.name} ${gym.address ?? ''}`).includes(search),
     );
   }, [gyms, query]);
 
